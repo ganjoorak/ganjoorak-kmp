@@ -22,7 +22,7 @@ import net.ganjoorak.app.platform.httpEngine
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.resources.Res
 
-const val APP_VERSION = "1.0.1"
+const val APP_VERSION = "1.0.2"
 
 /** Hand-wired app singletons; small enough not to need a DI framework. */
 class AppGraph {
