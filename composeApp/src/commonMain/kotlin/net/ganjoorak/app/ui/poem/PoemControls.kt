@@ -43,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -55,6 +57,7 @@ import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PoetAvatar
+import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.PlayerBar
@@ -176,10 +179,23 @@ private fun BoxScope.PhonePoemFloatingControls(
     val showPlayCapsule = poem != null && poem.recitations.isNotEmpty() && !playingThisPoem
     val queueExpanded = listHost.open && playerState.recitations.isNotEmpty()
 
+    // Hide-on-scroll (Twine's bottom bar): the bar slides down with the
+    // destination pill as one stack, following the scroll offset, and reports
+    // its measured height so the hide limit covers the whole stack. When the
+    // bar leaves the composition (leaving Feed/Poem) its height resets so the
+    // pill alone still hides fully.
+    val hideState = LocalBottomBarHideState.current
+    val hideBehavior = hideState.behavior
+    DisposableEffect(hideState) {
+        onDispose { hideState.setBarHeightPx(0f) }
+    }
+
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
+            .graphicsLayer { translationY = -hideBehavior.state.heightOffset }
+            .onSizeChanged { hideState.setBarHeightPx(it.height.toFloat()) }
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,

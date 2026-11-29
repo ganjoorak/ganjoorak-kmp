@@ -36,9 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.ganjoorak.app.platform.isDesktop
 import net.ganjoorak.app.util.toPersianDigits
 
 /** Height of the floating destination pill (Google Photos style). */
@@ -97,6 +102,18 @@ fun persistentBottomReserve(): Dp = floatingNavBottomReserve()
  * routes, where the shell passes an empty [miniPlayer] because the unified
  * floating bar in [net.ganjoorak.app.ui.poem.PoemFloatingControls] owns the
  * player there (Hadi 2026-11-28: the player is stuck to the controls).
+ *
+ * Hide-on-scroll (Twine's bottom bar, Hadi 2026-11-29): the whole bottom
+ * stack — mini-player + pill — slides down out of view on scroll down and
+ * returns on scroll up, driven by [BottomBarScrollBehavior] (copied verbatim
+ * from Twine) through [LocalBottomBarHideState]. It is a continuous
+ * translation following the scroll, with Twine's fling-decay + snap settle —
+ * not an AnimatedVisibility toggle: Twine's AnimatedVisibility in its
+ * HomeBottomBar only swaps the pinned bar for the now-playing bar, the scroll
+ * hiding itself is this translation. The content reserve below the content
+ * ([persistentBottomReserve]) never shrinks, so nothing jumps when the stack
+ * hides. While a recitation is playing the stack never hides (Twine's
+ * `canScroll` gate), so the player stays reachable.
  */
 @Composable
 fun PhoneAppChrome(
@@ -107,20 +124,31 @@ fun PhoneAppChrome(
     navContent: @Composable () -> Unit,
     miniPlayer: @Composable () -> Unit,
 ) {
+    val hideState = LocalBottomBarHideState.current
+    val behavior = hideState.behavior
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) { navContent() }
-        miniPlayer()
-        Row(
-            modifier = Modifier
+        Box(Modifier.weight(1f).nestedScroll(behavior.nestedScrollConnection)) { navContent() }
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .padding(
-                    start = FloatingNavSideMargin,
-                    end = FloatingNavSideMargin,
-                    bottom = FloatingNavBottomMargin + navBarsBottom,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
+                .graphicsLayer { translationY = -behavior.state.heightOffset }
+                .onSizeChanged { hideState.setChromeHeightPx(it.height.toFloat()) },
         ) {
+            Column {
+                miniPlayer()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = FloatingNavSideMargin,
+                            end = FloatingNavSideMargin,
+                            // Twine's scaffold bottom padding: 16dp on desktop, the phone's
+                            // 12dp + gesture inset everywhere else.
+                            bottom = if (isDesktop) 16.dp else FloatingNavBottomMargin + navBarsBottom,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
             Surface(
                 modifier = Modifier
                     .weight(1f)
@@ -185,6 +213,8 @@ fun PhoneAppChrome(
                 }
             }
         }
+        }
+    }
     }
 }
 

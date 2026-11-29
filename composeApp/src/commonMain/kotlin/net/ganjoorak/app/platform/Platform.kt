@@ -47,3 +47,6 @@ expect fun offlineByteStore(): net.ganjoorak.app.data.offline.ByteStore
  * `ganjoorak.nav=bar` or `GANJOORAK_NAV=bar`, forces the phone layout.
  */
 expect val usesSideNavigation: Boolean
+
+/** True on desktop targets (JVM), false on Android. Twine's bottom bar uses a 16dp scaffold bottom padding on desktop instead of the phone's 12dp + gesture inset. */
+expect val isDesktop: Boolean

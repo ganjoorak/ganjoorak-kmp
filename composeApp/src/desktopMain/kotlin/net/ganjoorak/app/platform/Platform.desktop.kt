@@ -45,6 +45,8 @@ actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 actual val usesSideNavigation: Boolean
     get() = System.getProperty("ganjoorak.nav") != "bar" && System.getenv("GANJOORAK_NAV") != "bar"
 
+actual val isDesktop: Boolean = true
+
 /** Durable user-data dir: %APPDATA%/ganjoorak/offline on Windows, ~/.local/share/ganjoorak/offline elsewhere. */
 actual fun offlineByteStore(): ByteStore {
     val windows = System.getProperty("os.name")?.startsWith("Windows") == true

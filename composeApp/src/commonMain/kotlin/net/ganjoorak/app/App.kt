@@ -1,5 +1,6 @@
 package net.ganjoorak.app
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -40,10 +41,13 @@ import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
 import net.ganjoorak.app.ui.menu.AppLayoutChrome
 import net.ganjoorak.app.ui.menu.AppMenu
+import net.ganjoorak.app.ui.menu.BottomBarHideState
 import net.ganjoorak.app.ui.menu.FeedPoetsSheet
+import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.menu.MenuTarget
 import net.ganjoorak.app.ui.menu.persistentBottomReserve
+import net.ganjoorak.app.ui.menu.rememberBottomBarScrollBehavior
 import net.ganjoorak.app.ui.navigation.PredictiveBackTransitions
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.MiniPlayer
@@ -103,6 +107,24 @@ private fun AppShell() {
     val poemChromeHost = remember { PoemChromeHost() }
     val recitationListHost = remember { RecitationListHost() }
 
+    // Hide-on-scroll for the phone bottom stack (Twine's bottom bar, Hadi
+    // 2026-11-29): the stack slides down on scroll down and returns on
+    // scroll up, with Twine's fling-decay + snap settle. While a recitation
+    // is playing the stack never hides (Twine's `canScroll` gate), so the
+    // player stays reachable — and the moment playback starts the bar
+    // animates back to fully shown, exactly like Twine's `LaunchedEffect`
+    // on `hasActiveTrack`.
+    val playerState by graph.player.state.collectAsState()
+    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive })
+    val bottomBarHideState = remember(bottomBarBehavior) { BottomBarHideState(bottomBarBehavior) }
+    LaunchedEffect(playerState.isActive) {
+        if (playerState.isActive && bottomBarBehavior.state.heightOffset != 0f) {
+            animate(initialValue = bottomBarBehavior.state.heightOffset, targetValue = 0f) { value, _ ->
+                bottomBarBehavior.state.heightOffset = value
+            }
+        }
+    }
+
     // A widget / notification tap opens its poem, whether the app was cold or already running.
     val pendingPoem by PendingDeepLink.poemRef.collectAsState()
     LaunchedEffect(pendingPoem) {
@@ -151,6 +173,7 @@ private fun AppShell() {
         LocalAppActions provides actions,
         LocalPoemChromeHost provides poemChromeHost,
         LocalRecitationListHost provides recitationListHost,
+        LocalBottomBarHideState provides bottomBarHideState,
         LocalPersistentNavPadding provides PaddingValues(
             bottom = if (usesSideNavigation) 0.dp else persistentBottomReserve(),
         ),

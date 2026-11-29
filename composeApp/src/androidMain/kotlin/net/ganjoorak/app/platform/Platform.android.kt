@@ -107,6 +107,8 @@ actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
 actual val usesSideNavigation: Boolean = false
 
+actual val isDesktop: Boolean = false
+
 /** Durable across app updates, unlike cacheDir. */
 actual fun offlineByteStore(): ByteStore =
     FileByteStore(File(AndroidPlatform.context.filesDir, "offline"))
