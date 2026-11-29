@@ -16,6 +16,7 @@ import java.io.File
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
@@ -47,6 +48,7 @@ private class ExoAudioPlayer(context: Context) : AudioPlayer {
     override val isEnded get() = player.playbackState == Player.STATE_ENDED
     override val positionMs get() = player.currentPosition
     override val durationMs get() = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
+    override val supportsPlaybackSpeed = true
 
     override fun load(url: String) {
         player.setMediaItem(MediaItem.fromUri(url))
@@ -56,6 +58,7 @@ private class ExoAudioPlayer(context: Context) : AudioPlayer {
     override fun play() = player.play()
     override fun pause() = player.pause()
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+    override fun setPlaybackSpeed(speed: Float) { player.setPlaybackParameters(PlaybackParameters(speed)) }
 
     override fun stop() {
         player.stop()

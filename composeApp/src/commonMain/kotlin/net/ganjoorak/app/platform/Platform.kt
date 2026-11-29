@@ -10,11 +10,17 @@ interface AudioPlayer {
     val positionMs: Long
     val durationMs: Long
 
+    /** False where the engine cannot change rate (desktop Clip); speed UI hides then. */
+    val supportsPlaybackSpeed: Boolean get() = false
+
     fun load(url: String)
     fun play()
     fun pause()
     fun seekTo(positionMs: Long)
     fun stop()
+
+    /** No-op where [supportsPlaybackSpeed] is false. */
+    fun setPlaybackSpeed(speed: Float) {}
 }
 
 expect fun createAudioPlayer(): AudioPlayer
