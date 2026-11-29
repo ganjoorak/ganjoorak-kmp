@@ -35,6 +35,9 @@ jobs:
       contents: write
       actions: read
     steps:
+      # The version metadata below is read from the gradle literals; this job
+      # otherwise only downloads artifacts, so the repo must be checked out.
+      - uses: actions/checkout@v4
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
