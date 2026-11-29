@@ -2,7 +2,6 @@ package net.ganjoorak.app.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -34,6 +33,9 @@ import net.ganjoorak.app.platform.usesSideNavigation
  * The sheet state is the material3 1.4.0 equivalent of Twine's
  * Hidden/Expanded-only state (`skipPartiallyExpanded = true`); the newer
  * `enabledValues` form Twine uses needs material3 1.13 and we stay on 1.9.0.
+ * The window insets are left to [ModalBottomSheet]'s own default for the
+ * same reason — `BottomSheetDefaults.modalWindowInsets` only exists in
+ * newer material3, and the built-in default is that same inset.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +44,6 @@ fun GanjoorakSheet(
     modifier: Modifier = Modifier,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentColor: Color = contentColorFor(containerColor),
-    contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -55,7 +56,6 @@ fun GanjoorakSheet(
         sheetState = sheetState,
         containerColor = containerColor,
         contentColor = contentColor,
-        contentWindowInsets = contentWindowInsets,
         dragHandle = if (isDesktop) null else ({ BottomSheetDefaults.DragHandle() }),
     ) {
         if (isDesktop) {
