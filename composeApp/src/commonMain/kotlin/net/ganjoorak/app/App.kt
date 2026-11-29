@@ -3,7 +3,6 @@ package net.ganjoorak.app
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +34,7 @@ import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
 import net.ganjoorak.app.ui.components.AppActions
+import net.ganjoorak.app.ui.components.GanjoorakSheet
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
@@ -178,7 +178,7 @@ private fun AppShell() {
         )
 
         if (menuOpen) {
-            ModalBottomSheet(
+            GanjoorakSheet(
                 onDismissRequest = { menuOpen = false },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {

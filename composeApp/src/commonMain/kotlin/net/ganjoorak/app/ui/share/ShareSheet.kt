@@ -30,7 +30,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -38,7 +37,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -62,6 +60,7 @@ import net.ganjoorak.app.data.local.PoemFont
 import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.platform.encodePng
 import net.ganjoorak.app.platform.shareImage
+import net.ganjoorak.app.ui.components.GanjoorakSheet
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
 import net.ganjoorak.app.util.toPersianDigits
@@ -78,7 +77,7 @@ private enum class ShareAction { Link, Text, Image }
  * selection is a numbered list in the verse's own font. Everything it must
  * do is unchanged — line selection, theme / font / layout, image export,
  * text copy/share, link — only the layout is new. The sheet container
- * itself stays a [ModalBottomSheet], as before.
+ * itself stays a [GanjoorakSheet], as before.
  */
 @Composable
 fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null) {
@@ -109,7 +108,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    GanjoorakSheet(onDismissRequest = onDismiss) {
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item(key = "head") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
