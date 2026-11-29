@@ -34,9 +34,10 @@ import net.ganjoorak.app.platform.refreshDailyPoemWidget
 import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
+import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.AppActions
-import net.ganjoorak.app.ui.components.ModalSheet
 import net.ganjoorak.app.ui.components.LocalAppActions
+import net.ganjoorak.app.ui.components.WindowSizeClassProvider
 import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
 import net.ganjoorak.app.ui.menu.AppLayoutChrome
@@ -80,7 +81,9 @@ fun App() {
     }
     GanjoorakTheme(settings) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            AppShell()
+            WindowSizeClassProvider {
+                AppShell()
+            }
         }
     }
 }
@@ -201,7 +204,7 @@ private fun AppShell() {
         )
 
         if (menuOpen) {
-            ModalSheet(
+            AdaptiveSheet(
                 onDismissRequest = { menuOpen = false },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {

@@ -60,7 +60,7 @@ import net.ganjoorak.app.data.local.PoemFont
 import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.platform.encodePng
 import net.ganjoorak.app.platform.shareImage
-import net.ganjoorak.app.ui.components.ModalSheet
+import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
 import net.ganjoorak.app.util.toPersianDigits
@@ -77,7 +77,8 @@ private enum class ShareAction { Link, Text, Image }
  * selection is a numbered list in the verse's own font. Everything it must
  * do is unchanged — line selection, theme / font / layout, image export,
  * text copy/share, link — only the layout is new. The sheet container
- * itself stays a [ModalSheet], as before.
+ * itself is now an [AdaptiveSheet]: a sheet on phones, a centered dialog
+ * on wide windows.
  */
 @Composable
 fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null) {
@@ -108,7 +109,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
         }
     }
 
-    ModalSheet(onDismissRequest = onDismiss) {
+    AdaptiveSheet(onDismissRequest = onDismiss) {
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item(key = "head") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

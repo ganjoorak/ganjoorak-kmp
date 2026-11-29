@@ -37,7 +37,7 @@ import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.data.PoetGroup
 import net.ganjoorak.app.data.local.FollowedPoet
 import net.ganjoorak.app.ui.components.ErrorBox
-import net.ganjoorak.app.ui.components.ModalSheet
+import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -68,7 +68,7 @@ fun FeedPoetsSheet(onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalSheet(onDismissRequest = save) {
+    AdaptiveSheet(onDismissRequest = save) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
