@@ -259,14 +259,16 @@ private fun AppNavDisplay(backStack: MutableList<NavKey>, onEditFollowing: () ->
     val route = backStack.lastOrNull() as? AppRoute
     val tabBack: (() -> Unit)? = if (route != null && route.isPrimaryDestination() && backStack.size <= 2) null else back
 
-    PredictiveBackTransitions.TrackGesture()
+    val predictiveGesture = PredictiveBackTransitions.rememberGestureState()
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.pop() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
-            remember { PredictiveBackTransitions.entryDecorator<NavKey>() },
+            remember(predictiveGesture) {
+                PredictiveBackTransitions.entryDecorator<NavKey>(backStack, predictiveGesture)
+            },
         ),
         // The spec's initial/target are Scenes; Scene.key is the NavKey, so sibling tab
         // changes between two primary destinations (switchTo replaces the top route)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.isDesktop
 import net.ganjoorak.app.ui.components.LocalAppActions
@@ -42,7 +44,11 @@ fun floatingNavBottomReserve(): Dp {
 }
 
 @Composable
-fun persistentBottomReserve(): Dp = floatingNavBottomReserve()
+fun persistentBottomReserve(): Dp {
+    val playing by AppGraph.instance.player.state.collectAsState()
+    val strip = if (playing.isActive) DockedNowPlayingHeight else 0.dp
+    return floatingNavBottomReserve() + strip
+}
 
 /**
  * Phone (and the desktop `GANJOORAK_NAV=bar` QA hook): the content fills the

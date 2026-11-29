@@ -2,9 +2,11 @@ package net.ganjoorak.app.ui.navigation
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -19,10 +21,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -30,51 +40,46 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 import net.ganjoorak.app.ui.theme.MotionTokens
 
 /**
- * Predictive-back and navigation transitions for [androidx.navigation3.ui.NavDisplay].
+ * Navigation transitions for [androidx.navigation3.ui.NavDisplay].
  *
- * The motion (elastic finger-following slide, underlay scale/shift, 32.dp corners,
- * vertical pull, and release-aware easing) is modeled after
- * [essentials](https://github.com/sameerasw/essentials) (AGPL-3.0), reimplemented
- * for this app rather than copied.
+ * Push, pop and sibling tab changes keep this app's own motion. The predictive
+ * back gesture follows Twine's `NavigationTransitions`: the leaving page scales
+ * down around the swipe edge (it tracks the finger, instead of sliding a
+ * fraction of the width), the page underneath gets a scrim, and committing the
+ * gesture fades the leaving page out. Corners, elevation and the vertical drag
+ * come from the entry decorator.
  */
 object PredictiveBackTransitions {
     const val UNDERLAY_SCALE = 0.88f
     const val UNDERLAY_SHIFT = 0.12f
     const val UNDERLAY_CORNER_DP = 32f
-    const val LEAVING_SCALE = 0.82f
-    const val VERTICAL_MAX = 0.08f
-    const val UNDERLAY_VERTICAL_RATIO = 0.4f
 
-    private const val GESTURE_PHASE = 0.8f
-    private const val BACK_THRESHOLD = 0.05f
-    private const val GESTURE_SLIDE = 0.12f
-    private const val THRESHOLD_BOOST = 0.14f
-    private const val UNDERLAY_GESTURE_SHARE = 0.35f
-    private const val FADE_START = 0.45f
-    private const val FADE_END = 0.85f
-    private const val VERTICAL_STIFFNESS = 3f
-    private const val PREDICTIVE_MS = 400
-    private const val POP_MS = 300
+    private const val PREDICTIVE_MS = 350
+    private const val COMMIT_FADE_MS = 140
+    private const val SCRIM_FADE_MS = 180
+    private const val EXIT_SCALE = 0.84f
+    private const val COMMIT_EXIT_SCALE = 0.94f
+    private const val SCRIM_ALPHA = 0.22f
+    private val MaxCornerRadius = 32.dp
+    private val MaxElevation = 24.dp
+    private val MaxVerticalShift = 36.dp
+    private val PredictiveEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
 
     private val slideSpring = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
 
-    private enum class Underlay { None, Pop, Predictive }
+    private enum class Underlay { None, Pop }
 
     @Volatile private var underlay = Underlay.None
-    @Volatile private var releasedAt = -1f
-    @Volatile private var verticalPull = 0f
 
     fun push(): ContentTransform {
         underlay = Underlay.None
-        verticalPull = 0f
         return (
             slideInHorizontally(slideSpring) { it / 3 } +
-                // The 40ms fade delay the old tween carried has no spring equivalent; dropped.
                 fadeIn(MotionTokens.fast())
         ) togetherWith (
             scaleOut(MotionTokens.spatial(), targetScale = 0.92f) +
@@ -84,12 +89,10 @@ object PredictiveBackTransitions {
 
     /**
      * A sibling tab change between two primary destinations: a short shared-axis slide
-     * (an eighth of the width) instead of the full hierarchical [push]. Pixel space, so
-     * the caller decides the direction the same way the feed does.
+     * (an eighth of the width) instead of the full hierarchical [push].
      */
     fun sibling(forward: Boolean): ContentTransform {
         underlay = Underlay.None
-        verticalPull = 0f
         val enter = if (forward) -1 else 1
         val exit = if (forward) 1 else -1
         return (
@@ -118,178 +121,187 @@ object PredictiveBackTransitions {
     }
 
     /**
-     * Predictive back. The tween()s here deliberately stay: their easings
-     * (underlayScaleEasing, predictiveSlideEasing, predictiveScaleEasing, predictiveFadeEasing)
-     * follow the live gesture — they read releasedAt/verticalPull every frame — and no spring
-     * spec can express that. Springing them would break the finger-following release.
+     * Predictive back. The leaving page scales toward the edge the finger
+     * started on; the revealed page stays put (z below) and the decorator
+     * paints its scrim. Seeking this tween is what makes the page follow
+     * the finger — a slide that only moves a fraction of the width does not.
      */
     fun predictivePop(@NavigationEvent.SwipeEdge swipeEdge: Int): ContentTransform {
-        underlay = Underlay.Predictive
-        val direction = if (swipeEdge == NavigationEvent.EDGE_RIGHT) -1 else 1
+        underlay = Underlay.None
+        val pivotX = when (swipeEdge) {
+            NavigationEvent.EDGE_RIGHT -> 0.46f
+            NavigationEvent.EDGE_LEFT -> 0.54f
+            else -> 0.5f
+        }
+        val exit = scaleOut(
+            targetScale = EXIT_SCALE,
+            transformOrigin = TransformOrigin(pivotFractionX = pivotX, pivotFractionY = 0.54f),
+            animationSpec = tween(PREDICTIVE_MS, easing = PredictiveEasing),
+        )
         return ContentTransform(
-            targetContentEnter =
-                scaleIn(tween(PREDICTIVE_MS, easing = underlayScaleEasing), initialScale = UNDERLAY_SCALE) +
-                    slideInHorizontally(tween(PREDICTIVE_MS, easing = underlayScaleEasing)) {
-                        -direction * (it * UNDERLAY_SHIFT).toInt()
-                    },
-            initialContentExit =
-                slideOutHorizontally(tween(PREDICTIVE_MS, easing = predictiveSlideEasing)) { direction * it } +
-                    scaleOut(tween(PREDICTIVE_MS, easing = predictiveScaleEasing), targetScale = LEAVING_SCALE) +
-                    fadeOut(tween(PREDICTIVE_MS, easing = predictiveFadeEasing)),
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = exit,
             targetContentZIndex = -1f,
             sizeTransform = null,
         )
     }
 
-    /**
-     * Watches the system back gesture so custom easings can follow the finger
-     * and finish smoothly after release. A no-op on platforms without a dispatcher.
-     */
+    @Stable
+    class GestureState {
+        var isInProgress by mutableStateOf(false)
+            internal set
+        var verticalDragOffsetPx by mutableFloatStateOf(0f)
+            internal set
+    }
+
+    /** Live finger position for the decorator. A no-op where there is no dispatcher. */
     @Composable
-    fun TrackGesture() {
-        val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return
-        val height = LocalWindowInfo.current.containerSize.height.toFloat().coerceAtLeast(1f)
-        LaunchedEffect(dispatcher, height) {
-            var lastProgress = 0f
-            var inGesture = false
-            var startY = 0f
-            dispatcher.transitionState.collect { state ->
-                if (state is NavigationEventTransitionState.InProgress) {
-                    val y = state.latestEvent.touchY
-                    if (!inGesture) {
-                        releasedAt = -1f
-                        startY = y
+    fun rememberGestureState(): GestureState {
+        val owner = LocalNavigationEventDispatcherOwner.current
+        val maxShift = with(androidx.compose.ui.platform.LocalDensity.current) { MaxVerticalShift.toPx() }
+        val gesture = remember { GestureState() }
+        LaunchedEffect(owner, maxShift) {
+            val flow = owner?.navigationEventDispatcher?.transitionState ?: emptyFlow()
+            var startY = Float.NaN
+            flow.collectLatest { state ->
+                when (state) {
+                    is NavigationEventTransitionState.InProgress -> {
+                        val y = state.latestEvent.touchY
+                        if (startY.isNaN()) startY = y
+                        gesture.isInProgress = true
+                        gesture.verticalDragOffsetPx = ((y - startY) * 0.18f).coerceIn(-maxShift, maxShift)
                     }
-                    inGesture = true
-                    lastProgress = state.latestEvent.progress
-                    verticalPull = verticalElastic((y - startY) / height)
-                } else if (inGesture) {
-                    inGesture = false
-                    releasedAt = lastProgress
-                    launch {
-                        delay(600)
-                        if (!inGesture) verticalPull = 0f
+                    is NavigationEventTransitionState.Idle -> {
+                        startY = Float.NaN
+                        gesture.isInProgress = false
+                        gesture.verticalDragOffsetPx = 0f
                     }
                 }
             }
         }
+        return gesture
     }
 
-    fun <T : Any> entryDecorator(): NavEntryDecorator<T> =
-        NavEntryDecorator { entry ->
-            val scope = LocalNavAnimatedContentScope.current
-            // Stays tween: both easings read the live verticalPull gesture value every frame;
-            // a spring spec cannot express that.
-            val pull by scope.transition.animateFloat(
-                transitionSpec = {
-                    if (initialState == EnterExitState.PreEnter) {
-                        tween(PREDICTIVE_MS, easing = underlayVerticalEasing)
+    fun <T : Any> entryDecorator(
+        backStack: List<*>,
+        gesture: GestureState,
+    ): NavEntryDecorator<T> = NavEntryDecorator { entry ->
+        val onStack = backStack.any { it == entry.contentKey || it.toString() == entry.contentKey.toString() }
+        PredictiveEntryFrame(onStack, gesture) { entry.Content() }
+    }
+
+    @Composable
+    private fun PredictiveEntryFrame(
+        onStack: Boolean,
+        gesture: GestureState,
+        content: @Composable () -> Unit,
+    ) {
+        val transition = LocalNavAnimatedContentScope.current.transition
+        val inProgress = gesture.isInProgress
+        var predictive by remember { mutableStateOf(false) }
+        if (inProgress) {
+            predictive = true
+        } else if (transition.currentState == transition.targetState && !transition.isRunning) {
+            predictive = false
+        }
+
+        val exitProgress by transition.animateFloat(
+            transitionSpec = { tween(PREDICTIVE_MS, easing = PredictiveEasing) },
+            label = "predictiveBackExit",
+        ) { state ->
+            if (state == EnterExitState.PostExit) 1f else 0f
+        }
+
+        var background by remember { mutableStateOf(inProgress && transition.currentState == EnterExitState.PreEnter) }
+        if (predictive && transition.currentState == EnterExitState.PreEnter) background = true
+
+        val scrimAlpha by animateFloatAsState(
+            targetValue = if (background && inProgress) SCRIM_ALPHA else 0f,
+            animationSpec = tween(SCRIM_FADE_MS),
+            label = "predictiveBackScrim",
+        )
+        if (!inProgress && scrimAlpha <= 0f && !predictive) background = false
+
+        val committed = predictive && !inProgress &&
+            transition.targetState == EnterExitState.PostExit && !onStack
+        val commitAlpha by animateFloatAsState(
+            targetValue = if (committed) 0f else 1f,
+            animationSpec = tween(COMMIT_FADE_MS, easing = LinearEasing),
+            label = "predictiveBackCommitFade",
+        )
+        val commitScale by animateFloatAsState(
+            targetValue = if (committed) COMMIT_EXIT_SCALE else 1f,
+            animationSpec = tween(COMMIT_FADE_MS, easing = PredictiveEasing),
+            label = "predictiveBackCommitScale",
+        )
+        val verticalOffset by animateFloatAsState(
+            targetValue = if (inProgress) gesture.verticalDragOffsetPx else 0f,
+            animationSpec = tween(COMMIT_FADE_MS),
+            label = "predictiveBackVertical",
+        )
+
+        val popCorner by transition.animateFloat(
+            transitionSpec = { MotionTokens.spatial() },
+            label = "popUnderlayCorner",
+        ) { state ->
+            if (state == EnterExitState.PreEnter && underlay == Underlay.Pop && !predictive) {
+                UNDERLAY_CORNER_DP
+            } else {
+                0f
+            }
+        }
+
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val maxRadius = with(density) { MaxCornerRadius.toPx() }
+        val maxElevation = with(density) { MaxElevation.toPx() }
+        val borderPx = with(density) { 1.dp.toPx() }
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val leaving = predictive && exitProgress > 0f
+                    if (leaving) {
+                        val radius = maxRadius * exitProgress
+                        shape = RoundedCornerShape(radius.toDp())
+                        clip = true
+                        shadowElevation = maxElevation * exitProgress
+                        translationY = verticalOffset * exitProgress
+                        scaleX = commitScale
+                        scaleY = commitScale
+                        alpha = commitAlpha
+                    } else if (popCorner > 0f) {
+                        shape = RoundedCornerShape(popCorner.dp)
+                        clip = true
+                        shadowElevation = 0f
+                        translationY = 0f
+                        scaleX = 1f
+                        scaleY = 1f
+                        alpha = 1f
                     } else {
-                        tween(PREDICTIVE_MS, easing = predictiveVerticalEasing)
+                        clip = false
+                        shadowElevation = 0f
+                        translationY = 0f
+                        scaleX = 1f
+                        scaleY = 1f
+                        alpha = 1f
+                    }
+                }
+                .drawWithContent {
+                    drawContent()
+                    if (predictive && exitProgress > 0f) {
+                        val radius = maxRadius * exitProgress
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.06f * exitProgress),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+                            style = Stroke(width = borderPx),
+                        )
+                    } else if (scrimAlpha > 0f) {
+                        drawRect(Color.Black.copy(alpha = scrimAlpha))
                     }
                 },
-                label = "predictiveVerticalPull",
-            ) { state ->
-                if (state == EnterExitState.Visible) 0f else 1f
-            }
-            val corner by scope.transition.animateFloat(
-                transitionSpec = {
-                    when (underlay) {
-                        // Predictive branch stays tween: underlayScaleEasing follows the live gesture.
-                        Underlay.Predictive -> tween(PREDICTIVE_MS, easing = underlayScaleEasing)
-                        else -> MotionTokens.spatial<Float>()
-                    }
-                },
-                label = "underlayCorner",
-            ) { state ->
-                if (state == EnterExitState.PreEnter && underlay != Underlay.None) UNDERLAY_CORNER_DP else 0f
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val entering = scope.transition.targetState == EnterExitState.Visible
-                        val ratio = if (entering) UNDERLAY_VERTICAL_RATIO else 1f
-                        translationY = pull * ratio * VERTICAL_MAX * size.height
-                        if (corner > 0f) {
-                            shape = RoundedCornerShape(corner.dp)
-                            clip = true
-                        }
-                    },
-            ) {
-                entry.Content()
-            }
+        ) {
+            content()
         }
-
-    private fun verticalElastic(dragFraction: Float): Float {
-        val d = kotlin.math.abs(dragFraction)
-        val v = 1f - 1f / (1f + d * VERTICAL_STIFFNESS)
-        return if (dragFraction < 0f) -v else v
-    }
-
-    private fun commitFade(u: Float): Float {
-        val c = ((u - FADE_START) / (FADE_END - FADE_START)).coerceIn(0f, 1f)
-        return c * c * (3f - 2f * c)
-    }
-
-    private fun afterRelease(t: Float, during: (Float) -> Float): Float {
-        val p = releasedAt
-        if (p < 0f || t <= p || p >= 1f) return during(t)
-        val from = during(p)
-        val u = ((t - p) / (1f - p)).coerceIn(0f, 1f)
-        return from + (1f - from) * FastOutSlowInEasing.transform(u)
-    }
-
-    private val elasticSlide = Easing { t ->
-        if (t < GESTURE_PHASE) {
-            val x = t / GESTURE_PHASE
-            val elastic = GESTURE_SLIDE * (1f - (1f - x) * (1f - x) * (1f - x))
-            val b = ((x - BACK_THRESHOLD) / 0.05f).coerceIn(0f, 1f)
-            elastic + THRESHOLD_BOOST * b * b * (3f - 2f * b)
-        } else {
-            val start = GESTURE_SLIDE + THRESHOLD_BOOST
-            start + (1f - start) * ((t - GESTURE_PHASE) / (1f - GESTURE_PHASE))
-        }
-    }
-
-    private val gestureScale = Easing { t ->
-        val x = (t / 0.8f).coerceAtMost(1f)
-        1f - (1f - x) * (1f - x)
-    }
-
-    private val predictiveSlideEasing = Easing { t ->
-        afterRelease(t) { elasticSlide.transform(it * GESTURE_PHASE) }
-    }
-
-    private val predictiveScaleEasing = Easing { t ->
-        afterRelease(t) { gestureScale.transform(it * GESTURE_PHASE) }
-    }
-
-    private val underlayScaleEasing = Easing { t ->
-        afterRelease(t) { UNDERLAY_GESTURE_SHARE * gestureScale.transform(it * GESTURE_PHASE) }
-    }
-
-    private val predictiveFadeEasing = Easing { t ->
-        val p = releasedAt
-        if (p < 0f || t <= p || p >= 1f) 0f else commitFade((t - p) / (1f - p))
-    }
-
-    private val predictiveVerticalEasing = Easing { t ->
-        val p = releasedAt
-        when {
-            p < 0f -> verticalPull
-            t <= p && p > 0f -> verticalPull * (t / p)
-            else -> verticalPull
-        }
-    }
-
-    private val underlayVerticalEasing = Easing { t ->
-        val p = releasedAt
-        val pull = when {
-            p < 0f -> verticalPull
-            t <= p && p > 0f -> verticalPull * (t / p)
-            else -> verticalPull * (1f - FastOutSlowInEasing.transform(((t - p) / (1f - p)).coerceIn(0f, 1f)))
-        }
-        1f - pull
     }
 }

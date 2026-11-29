@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -60,17 +61,21 @@ fun NowPlayingRing(
     player: PlayerController,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    artworkSize: Dp = DefaultArtworkSize,
+    slotSize: Dp = DefaultSlotSize,
+    interactive: Boolean = true,
+    ringColor: Color? = null,
 ) {
     val state by player.state.collectAsState()
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
-    val ringColor = pill.content
+    val arcColor = ringColor ?: pill.content
     val trackColor = pill.contentVariant.copy(alpha = RING_TRACK_ALPHA)
     val openLabel = "باز کردن پخش‌کننده"
     val stopLabel = "توقف خوانش"
 
     Box(
-        modifier = modifier.size(SLOT_SIZE).drawBehind {
+        modifier = modifier.size(slotSize).drawBehind {
             val strokeWidth = RING_STROKE_WIDTH.toPx()
             val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
@@ -88,7 +93,7 @@ fun NowPlayingRing(
                 if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
             if (progress > 0f) {
                 drawArc(
-                    color = ringColor,
+                    color = arcColor,
                     startAngle = -90f,
                     sweepAngle = progress * 360f,
                     useCenter = false,
@@ -102,25 +107,32 @@ fun NowPlayingRing(
     ) {
         Box(
             modifier = Modifier
-                .requiredSize(ARTWORK_SIZE)
+                .requiredSize(artworkSize)
                 .clip(CircleShape)
-                .combinedClickable(
-                    onClick = onOpen,
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        player.stop()
+                .then(
+                    if (interactive) {
+                        Modifier
+                            .combinedClickable(
+                                onClick = onOpen,
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    player.stop()
+                                },
+                                onLongClickLabel = stopLabel,
+                            )
+                            .semantics {
+                                role = Role.Button
+                                contentDescription = openLabel
+                            }
+                    } else {
+                        Modifier
                     },
-                    onLongClickLabel = stopLabel,
-                )
-                .semantics {
-                    role = Role.Button
-                    contentDescription = openLabel
-                },
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            PoetAvatar(state.poetName, state.poetImageUrl, ARTWORK_SIZE)
+            PoetAvatar(state.poetName, state.poetImageUrl, artworkSize)
             if (state.isBuffering) {
-                Box(Modifier.requiredSize(ARTWORK_SIZE).background(SCRIM))
+                Box(Modifier.requiredSize(artworkSize).background(SCRIM))
                 CircularProgressIndicator(
                     modifier = Modifier.requiredSize(18.dp),
                     color = Color.White,
@@ -132,7 +144,7 @@ fun NowPlayingRing(
 }
 
 private val SCRIM = Color.Black.copy(alpha = 0.45f)
-private val ARTWORK_SIZE = 36.dp
-private val SLOT_SIZE = 42.dp
+private val DefaultArtworkSize = 36.dp
+private val DefaultSlotSize = 42.dp
 private val RING_STROKE_WIDTH = 2.dp
 private const val RING_TRACK_ALPHA = 0.3f
