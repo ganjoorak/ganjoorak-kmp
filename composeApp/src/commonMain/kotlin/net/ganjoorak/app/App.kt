@@ -34,7 +34,7 @@ import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
 import net.ganjoorak.app.ui.components.AppActions
-import net.ganjoorak.app.ui.components.GanjoorakSheet
+import net.ganjoorak.app.ui.components.ModalSheet
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
@@ -178,7 +178,7 @@ private fun AppShell() {
         )
 
         if (menuOpen) {
-            GanjoorakSheet(
+            ModalSheet(
                 onDismissRequest = { menuOpen = false },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
