@@ -16,6 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.AccountCircle
@@ -43,8 +46,7 @@ import org.jetbrains.compose.resources.painterResource
 
 enum class MenuTarget { Search, Home, Explore, Poets, Favorites, Profile, Settings, OfflineDownloads }
 
-/** The overflow menu, shown in a bottom sheet. The four primary destinations live in the
- * tiny nav mini-pill now, so only the rest sits here: search, library, profile, settings. */
+/** The app menu, shown in a bottom sheet from the pill's menu button: the primary destinations (feed, poets, explore), search, library, profile and settings. */
 @Composable
 fun AppMenu(
     current: MenuTarget?,
@@ -61,6 +63,9 @@ fun AppMenu(
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         StoriesRow(people = stories, isUnseen = isUnseen, onOpen = onOpenStory)
         Column(Modifier.padding(vertical = 8.dp)) {
+            MenuItem(Icons.Filled.Home, "فید", current == MenuTarget.Home) { onSelect(MenuTarget.Home) }
+            MenuItem(Icons.Filled.People, "شاعران", current == MenuTarget.Poets) { onSelect(MenuTarget.Poets) }
+            MenuItem(Icons.Filled.Explore, "کاوش", current == MenuTarget.Explore) { onSelect(MenuTarget.Explore) }
             MenuItem(Icons.Filled.Search, "جست‌وجو", current == MenuTarget.Search) { onSelect(MenuTarget.Search) }
             MenuGroup("کتابخانهٔ من")
             MenuItem(

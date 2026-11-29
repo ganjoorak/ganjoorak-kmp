@@ -1,24 +1,15 @@
 package net.ganjoorak.app.ui.player
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -27,15 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,11 +34,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.Recitation
-import net.ganjoorak.app.player.PlayerController
-import net.ganjoorak.app.player.PlayerState
-import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -59,85 +44,6 @@ class RecitationListHost {
 }
 
 val LocalRecitationListHost = staticCompositionLocalOf { RecitationListHost() }
-
-/** Compact now-playing pill, matching the website reading bar.
- *
- * On phone this renders only off the poem screens: on the Feed / Poem
- * routes the unified floating bar in [net.ganjoorak.app.ui.poem.PoemFloatingControls]
- * owns the player (stuck to the poem controls in one container), so the
- * shell passes an empty [miniPlayer] there and this pill never duplicates
- * the play controls. The player itself is Twine's: the [NowPlayingChip]
- * (portrait ring + play/pause, tap to expand) on the bottom, the full
- * [ExpandedPlayer] (scrubber, speed, ±30s, sleep timer) plus the
- * recitation queue above it when expanded. The pill itself is Twine's
- * dark pill (see [LocalPillColors]), like the nav pill and the unified
- * bar — one pill language across the app. */
-@Composable
-fun MiniPlayer(player: PlayerController, onOpenPoem: (PoemRef) -> Unit, modifier: Modifier = Modifier) {
-    val state by player.state.collectAsState()
-    val listHost = LocalRecitationListHost.current
-    if (!state.isActive) listHost.open = false
-
-    AnimatedVisibility(
-        visible = state.isActive,
-        modifier = modifier.fillMaxWidth(),
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        // The floating pill row below consumes the system-bars inset, so
-        // the player only needs its own 8dp gap above the pill.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 8.dp,
-                    bottom = if (usesSideNavigation) 16.dp else 8.dp,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val expanded = listHost.open && state.recitations.isNotEmpty()
-            val pill = LocalPillColors.current
-            Surface(
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                shape = if (expanded) MaterialTheme.shapes.extraLarge else RoundedCornerShape(percent = 50),
-                color = pill.container,
-                contentColor = pill.content,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, pill.border),
-            ) {
-                Column {
-                    AnimatedVisibility(visible = expanded) {
-                        Column {
-                            ExpandedPlayer(
-                                player = player,
-                                state = state,
-                                onOpenPoem = onOpenPoem,
-                            )
-                            RecitationQueue(
-                                recitations = state.recitations,
-                                currentId = state.recitation?.id,
-                                isPlaying = state.isPlaying,
-                                onDarkPill = true,
-                                onSelect = {
-                                    player.playRecitation(it)
-                                    listHost.open = false
-                                },
-                            )
-                        }
-                    }
-                    NowPlayingChip(
-                        player = player,
-                        expanded = expanded,
-                        onToggleExpanded = { listHost.open = !listHost.open },
-                        onStop = player::stop,
-                    )
-                }
-            }
-        }
-    }
-}
 
 /** Native Material 3 Slider. Lives in the LTR media-controls row, so it stays LTR in RTL chrome. Internal: reused by the desktop wide bar. */
 @Composable

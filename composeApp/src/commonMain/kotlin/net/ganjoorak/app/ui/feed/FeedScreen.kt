@@ -231,7 +231,6 @@ fun FeedScreen(
                 }
             },
             onOpenPoet = onOpenPoet,
-            onOpenPoem = onOpenPoem,
         )
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -51,7 +52,6 @@ import net.ganjoorak.app.ui.menu.persistentBottomReserve
 import net.ganjoorak.app.ui.menu.rememberBottomBarScrollBehavior
 import net.ganjoorak.app.ui.navigation.PredictiveBackTransitions
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
-import net.ganjoorak.app.ui.player.MiniPlayer
 import net.ganjoorak.app.ui.player.RecitationListHost
 import net.ganjoorak.app.ui.poem.LocalPoemChromeHost
 import net.ganjoorak.app.ui.poem.PoemChromeHost
@@ -91,14 +91,12 @@ fun App() {
 }
 
 /**
- * Shared shell: the back stack, mini-player, and the overflow menu sheet
- * (opened from the menu chip in the poem controls). Navigation on phone is
- * the floating destination pill at the bottom (see PhoneAppChrome); the
- * mini-player sits above it, in flow. On the Feed / Poem routes the unified
- * floating bar owns the player instead (stuck to the poem controls in one
- * container), so the shell player stays out of the way there. Persistent
- * chrome is provided by [AppLayoutChrome], which is the phone shell on
- * Android and the desktop rail overlay in desktopMain.
+ * Shared shell: the back stack and the overflow menu sheet (opened from the
+ * menu button of the bottom pill). On phone the single floating pill
+ * ([net.ganjoorak.app.ui.menu.AppPill]) is the whole bottom chrome and the
+ * menu sheet holds every destination. Persistent chrome is provided by
+ * [AppLayoutChrome], which is the phone shell on Android and the desktop
+ * rail overlay in desktopMain.
  */
 @Composable
 private fun AppShell() {
@@ -115,15 +113,18 @@ private fun AppShell() {
     // Hide-on-scroll for the phone bottom stack (Twine's bottom bar, Hadi
     // 2026-11-29): the stack slides down on scroll down and returns on
     // scroll up, with Twine's fling-decay + snap settle. While a recitation
-    // is playing the stack never hides (Twine's `canScroll` gate), so the
-    // player stays reachable — and the moment playback starts the bar
+    // is playing the pill never hides (Twine's `canScroll` gate), so the
+    // player stays reachable — and the moment playback starts the pill
     // animates back to fully shown, exactly like Twine's `LaunchedEffect`
-    // on `hasActiveTrack`.
+    // on `hasActiveTrack`. The feed is a pager: paging forward is a scroll
+    // down, which would hide the pill for good, so it never hides there; it
+    // also comes back whenever the route changes.
     val playerState by graph.player.state.collectAsState()
-    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive })
+    val onFeed by rememberUpdatedState(current is FeedRoute)
+    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive && !onFeed })
     val bottomBarHideState = remember(bottomBarBehavior) { BottomBarHideState(bottomBarBehavior) }
-    LaunchedEffect(playerState.isActive) {
-        if (playerState.isActive && bottomBarBehavior.state.heightOffset != 0f) {
+    LaunchedEffect(playerState.isActive, current) {
+        if (bottomBarBehavior.state.heightOffset != 0f) {
             animate(initialValue = bottomBarBehavior.state.heightOffset, targetValue = 0f) { value, _ ->
                 bottomBarBehavior.state.heightOffset = value
             }
@@ -194,20 +195,8 @@ private fun AppShell() {
             hasUnseenStories = storyState.hasUnseen,
             onSelect = selectMenu,
             onOpenSearch = openSearch,
+            onOpenPoem = { backStack.open(it.route()) },
             navContent = { AppNavDisplay(backStack, onEditFollowing = { pickingPoets = true }) },
-            miniPlayer = {
-                // On the Feed / Poem routes the unified floating bar owns the
-                // player (stuck to the poem controls in one container), so the
-                // shell player stays out of the way there and never duplicates
-                // the play controls. Everywhere else the MiniPlayer shows as
-                // before, above the floating destination pill.
-                if (usesSideNavigation || (current !is FeedRoute && current !is PoemRoute)) {
-                    MiniPlayer(
-                        graph.player,
-                        onOpenPoem = { backStack.open(it.route()) },
-                    )
-                }
-            },
         )
 
         if (menuOpen) {

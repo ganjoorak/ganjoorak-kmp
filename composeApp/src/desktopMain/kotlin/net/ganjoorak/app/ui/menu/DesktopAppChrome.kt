@@ -19,9 +19,8 @@ import net.ganjoorak.app.ui.player.DesktopPlayerBar
  * Content (and the wide player bar) reserves the collapsed rail width on the
  * physical right so lists are not clipped under the rail. Poem actions live in
  * a small floating group at the bottom of the rail column (see
- * [AppFloatingSideNav]). The phone MiniPlayer pill is replaced here by the
- * wide [DesktopPlayerBar]; the shared `miniPlayer` slot is only used by the
- * phone-chrome fallback (see [AppLayoutChrome]).
+ * [AppFloatingSideNav]). The phone pill's player is replaced here by the
+ * wide [DesktopPlayerBar].
  */
 @Composable
 fun DesktopAppChrome(
