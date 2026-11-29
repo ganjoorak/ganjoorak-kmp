@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.ui.components.BorderedCard
@@ -88,7 +89,7 @@ fun AuthScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp + LocalPersistentNavPadding.current.calculateBottomPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("گنجورک", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

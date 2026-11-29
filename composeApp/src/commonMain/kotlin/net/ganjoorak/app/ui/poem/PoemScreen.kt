@@ -171,7 +171,6 @@ fun PoemScreen(
                 }
             },
             onOpenPoet = onOpenPoet,
-            onOpenPoem = onOpenPoem,
         )
         val currentSelection = selection
         if (currentSelection != null && poem != null) {

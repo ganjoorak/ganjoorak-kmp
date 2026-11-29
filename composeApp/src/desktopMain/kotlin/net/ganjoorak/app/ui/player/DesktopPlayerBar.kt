@@ -51,7 +51,7 @@ import net.ganjoorak.app.player.PlayerState
 
 /**
  * Wide desktop now-playing bar (Spotify-style), rendered at the bottom of the
- * desktop window instead of the phone [MiniPlayer] pill. Desktop only.
+ * desktop window instead of the phone pill's mini-player. Desktop only.
  *
  * RTL layout: track info on the leading (right) side, transport + seek in the
  * center, recitation list on the trailing (left) side. Reads the exact same
