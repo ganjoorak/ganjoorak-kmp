@@ -27,9 +27,8 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -44,12 +43,16 @@ import net.ganjoorak.app.platform.usesSideNavigation
  * button on desktop, where dismissing with a pointer is expected instead of a swipe.
  *
  * Adapted from Twine (https://github.com/msasikanth/twine), GPL-3.0 — only the package, the
- * close icon, the close label and the desktop check are adapted to this app: Twine's
- * `CircularIconButton` is our own [FloatingIconButton], the label is the literal "بستن" as used
- * elsewhere in the app (we have no string resource for it), and Twine's `platform` check is our
- * [usesSideNavigation]. The `contentWindowInsets` parameter is dropped: Twine defaults it to
- * `BottomSheetDefaults.modalWindowInsets`, which does not exist in our pinned material3 1.4.0,
- * so [ModalBottomSheet] applies its own built-in default instead (the same inset).
+ * close icon, the close label, the desktop check and the sheet-state factory are adapted to
+ * this app: Twine's `CircularIconButton` is our own [FloatingIconButton], the label is the
+ * literal "بستن" as used elsewhere in the app (we have no string resource for it), Twine's
+ * `platform` check is our [usesSideNavigation], and Twine's
+ * `rememberBottomSheetState(Hidden, enabledValues = {Hidden, Expanded})` does not exist in our
+ * pinned material3 1.4.0, so the default state is the 1.4.0 equivalent
+ * `rememberModalBottomSheetState(skipPartiallyExpanded = true)` — same behaviour, hidden or
+ * fully expanded only. The `contentWindowInsets` parameter is dropped for the same reason:
+ * Twine defaults it to `BottomSheetDefaults.modalWindowInsets`, which also does not exist in
+ * 1.4.0, so [ModalBottomSheet] applies its own built-in default instead (the same inset).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,11 +61,7 @@ internal fun ModalSheet(
   modifier: Modifier = Modifier,
   containerColor: Color = BottomSheetDefaults.ContainerColor,
   contentColor: Color = contentColorFor(containerColor),
-  sheetState: SheetState =
-    rememberBottomSheetState(
-      initialValue = SheetValue.Hidden,
-      enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    ),
+  sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val isDesktop = usesSideNavigation
