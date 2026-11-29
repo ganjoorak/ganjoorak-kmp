@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,9 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.data.Poem
@@ -55,20 +52,21 @@ import net.ganjoorak.app.ui.components.PillToggleButton
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
+import net.ganjoorak.app.ui.player.ExpandedPlayer
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
-import net.ganjoorak.app.ui.player.PlayerBar
+import net.ganjoorak.app.ui.player.NowPlayingChip
 import net.ganjoorak.app.ui.player.RecitationQueue
 
 /** Height the floating bar takes at the bottom when nothing is playing (controls row only); poem lists pad their end by this much. Twine's pill row is 64dp + the 10dp top/bottom margins. */
 val PoemControlsHeight = 84.dp
 
 /**
- * Height the floating bar takes while a recitation is playing: the player
- * row (48dp) + divider + controls row (64dp) + the 10dp margins.
+ * Height the floating bar takes while a recitation is playing: the chip
+ * row (62dp) + divider + controls row (64dp) + the 10dp margins.
  * [poemChromeBottomSpace] switches to this so verses are never hidden
  * under the attached player.
  */
-val PoemControlsHeightPlaying = 133.dp
+val PoemControlsHeightPlaying = 147.dp
 
 /** Actions for the poem currently on screen, published so the desktop side nav can host them. */
 
@@ -93,7 +91,7 @@ val LocalPoemChromeHost = staticCompositionLocalOf { PoemChromeHost() }
  * Desktop has no bottom chrome (actions sit in the rail column), so it only needs
  * the persistent nav padding. On phone the reserve follows the player: the
  * bar grows by one row when a recitation is playing, so the reserve grows
- * with it (80dp idle, 124dp playing); the recitation queue expanding is a
+ * with it (84dp idle, 147dp playing); the recitation queue expanding is a
  * transient overlay on top and is not reserved.
  */
 @Composable
@@ -135,13 +133,15 @@ fun BoxScope.PoemFloatingControls(
 /**
  * Phone controls: ONE unified floating bar (Hadi 2026-11-28 — the player is
  * stuck to the controls, in the spirit of the reference screenshot): a
- * single [surfaceContainerHigh] container holding, top to bottom, the
- * recitation queue (when open), the player row (while a recitation is
- * playing) and the controls row — menu / play / share-like-poet, right to
- * left, exactly as before round 3. When nothing is playing the bar is just
- * the controls row; the player row attaches on top the moment playback
- * starts, so the play controls are never duplicated. The bottom destination
- * pill (PhoneAppChrome) sits below this bar, in flow.
+ * single dark pill container holding, top to bottom, the expanded player
+ * (Twine's MediaControls: scrubber, speed, ±30s, sleep timer) plus the
+ * recitation queue when the chip is tapped open, Twine's [NowPlayingChip]
+ * (portrait ring + play/pause) while a recitation is playing, and the
+ * controls row — menu / play / share-like-poet, right to left, exactly as
+ * before round 3. When nothing is playing the bar is just the controls
+ * row; the chip attaches on top the moment playback starts, so the play
+ * controls are never duplicated. The bottom destination pill
+ * (PhoneAppChrome) sits below this bar, in flow.
  *
  * The play capsule in the controls row is the way to start THIS poem's
  * recitation: it shows whenever this poem is not the one playing (idle, or
@@ -206,27 +206,31 @@ private fun BoxScope.PhonePoemFloatingControls(
         ) {
             Column(Modifier.fillMaxWidth()) {
                 AnimatedVisibility(visible = queueExpanded) {
-                    RecitationQueue(
-                        recitations = playerState.recitations,
-                        currentId = playerState.recitation?.id,
-                        isPlaying = playerState.isPlaying,
-                        onDarkPill = true,
-                        onSelect = {
-                            player.playRecitation(it)
-                            listHost.open = false
-                        },
-                    )
-                }
-                if (playerState.isActive) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        PlayerBar(
+                    Column {
+                        ExpandedPlayer(
                             player = player,
                             state = playerState,
-                            listOpen = listHost.open,
-                            onToggleList = { listHost.open = !listHost.open },
-                            onOpenPoem = { ref -> onOpenPoem?.invoke(ref) },
+                            onOpenPoem = onOpenPoem,
+                        )
+                        RecitationQueue(
+                            recitations = playerState.recitations,
+                            currentId = playerState.recitation?.id,
+                            isPlaying = playerState.isPlaying,
+                            onDarkPill = true,
+                            onSelect = {
+                                player.playRecitation(it)
+                                listHost.open = false
+                            },
                         )
                     }
+                }
+                if (playerState.isActive) {
+                    NowPlayingChip(
+                        player = player,
+                        expanded = queueExpanded,
+                        onToggleExpanded = { listHost.open = !listHost.open },
+                        onStop = player::stop,
+                    )
                     HorizontalDivider(color = colors.outlineVariant)
                 }
                 // Twine's pill row, flat: no sub-group pills anymore — the menu,
