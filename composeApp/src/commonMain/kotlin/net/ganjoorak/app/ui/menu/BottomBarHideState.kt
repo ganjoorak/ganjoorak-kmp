@@ -16,7 +16,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * unit. The offset setter coerces into `[limit, 0]`, so a growing bar (a
  * recitation starting) self-corrects instead of peeking out.
  */
-class BottomBarHideState(val behavior: BottomBarScrollBehavior) {
+internal class BottomBarHideState(val behavior: BottomBarScrollBehavior) {
     private var chromeHeightPx by mutableFloatStateOf(0f)
     private var barHeightPx by mutableFloatStateOf(0f)
 
@@ -43,7 +43,7 @@ class BottomBarHideState(val behavior: BottomBarScrollBehavior) {
  * unsettled) and only exists so previews and the desktop rail — which never
  * touch the bottom stack — do not need a provider.
  */
-val LocalBottomBarHideState = staticCompositionLocalOf {
+internal val LocalBottomBarHideState = staticCompositionLocalOf {
     BottomBarHideState(
         BottomBarScrollBehavior(
             BottomBarState(-Float.MAX_VALUE, 0f, 0f),

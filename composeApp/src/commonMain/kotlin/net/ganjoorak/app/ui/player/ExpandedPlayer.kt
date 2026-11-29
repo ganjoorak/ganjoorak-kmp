@@ -63,7 +63,7 @@ import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.player.PlayerState
 import net.ganjoorak.app.player.SleepTimerOption
 import net.ganjoorak.app.player.nextPlaybackSpeed
-import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.theme.LocalPillColors
 
 /** Twine's play-button spring (MediaControls.kt): bouncy, medium stiffness. */
 private val PlayButtonScaleAnimationSpec =

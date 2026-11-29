@@ -50,7 +50,7 @@ import net.ganjoorak.app.data.Recitation
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.player.PlayerState
 import net.ganjoorak.app.platform.usesSideNavigation
-import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
 /** Whether the expanded player (transport + recitation list) is open. Hoisted so the poem play button can open it on long-press, and the chip can open it on tap. */

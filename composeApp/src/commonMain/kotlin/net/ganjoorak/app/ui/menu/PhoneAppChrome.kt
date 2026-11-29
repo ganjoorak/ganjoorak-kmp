@@ -51,7 +51,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.platform.isDesktop
-import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.ui.components.PillIconSlotWidth
 import net.ganjoorak.app.ui.components.PillShape
 import net.ganjoorak.app.ui.components.PillSizeSpringSpec

@@ -80,7 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.player.PlayerController
-import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.ui.components.PoetAvatar
 
 /**
@@ -260,7 +260,10 @@ private fun Artwork(
 ) {
     Box(
         modifier =
-            Modifier.size(ARTWORK_SLOT_SIZE).drawWithCache(progress) {
+            // Our Compose version has no keyed drawWithCache overload (Twine
+            // passes `progress` as a cache key); the progress read inside
+            // onDrawBehind still invalidates the draw when it changes.
+            Modifier.size(ARTWORK_SLOT_SIZE).drawWithCache {
                 val strokeWidth = RING_STROKE_WIDTH.toPx()
                 val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)

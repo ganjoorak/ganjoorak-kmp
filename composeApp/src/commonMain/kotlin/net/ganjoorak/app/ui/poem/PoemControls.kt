@@ -42,7 +42,7 @@ import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.LocalAppActions
-import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.components.PillBarSlotWidth
 import net.ganjoorak.app.ui.components.PillIconButton
