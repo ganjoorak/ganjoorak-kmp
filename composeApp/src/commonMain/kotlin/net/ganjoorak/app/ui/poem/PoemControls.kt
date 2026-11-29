@@ -243,7 +243,7 @@ private fun BoxScope.PhonePoemFloatingControls(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     extra?.invoke(this)
-                    PillIconButton(Icons.Filled.Menu, "منو", app.openMenu, minWidth = PillBarSlotWidth)
+                    PillIconButton("منو", Icons.Filled.Menu, app.openMenu, minWidth = PillBarSlotWidth)
                     if (poem != null) {
                         if (showPlayCapsule) {
                             PillToggleButton(
@@ -260,10 +260,10 @@ private fun BoxScope.PhonePoemFloatingControls(
                                 inactiveWidth = 72.dp,
                             )
                         }
-                        PillIconButton(Icons.Filled.Share, "هم‌رسانی", onShare, minWidth = PillBarSlotWidth)
+                        PillIconButton("هم‌رسانی", Icons.Filled.Share, onShare, minWidth = PillBarSlotWidth)
                         PillIconButton(
-                            if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             if (isSaved) "حذف از پسندیده‌ها" else "پسندیدن",
+                            if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             onToggleSave,
                             tint = if (isSaved) pill.error else null,
                             minWidth = PillBarSlotWidth,
