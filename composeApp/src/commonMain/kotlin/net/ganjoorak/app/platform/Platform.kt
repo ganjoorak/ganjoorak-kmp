@@ -1,5 +1,7 @@
 package net.ganjoorak.app.platform
 
+import net.ganjoorak.app.ui.update.AppVersion
+
 /** Minimal audio playback surface implemented per platform. */
 interface AudioPlayer {
     /** False where in-app playback isn't available; [load] then hands the URL to the system. */
@@ -40,8 +42,6 @@ expect fun encodePng(image: androidx.compose.ui.graphics.ImageBitmap): ByteArray
  * Returns a message to show the user, or null when the system UI takes over.
  */
 expect fun shareImage(png: ByteArray, fileName: String): String?
-
-import net.ganjoorak.app.ui.update.AppVersion
 
 /** Installed app identity; versionCode 0 means "unknown" (desktop has no Android versionCode). */
 expect fun appVersion(): AppVersion
