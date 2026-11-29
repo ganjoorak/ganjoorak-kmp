@@ -59,6 +59,7 @@ import net.ganjoorak.app.ui.components.SectionTitle
 import net.ganjoorak.app.ui.poem.PoemBlockView
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
+import net.ganjoorak.app.ui.update.UpdateStatus
 import net.ganjoorak.app.util.toPersianDigits
 import kotlin.math.roundToInt
 
@@ -219,6 +220,20 @@ fun SettingsContent() {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        val updater = AppGraph.instance.updater
+        val updateState by updater.state.collectAsState()
+        val updateSubtitle = when (val s = updateState) {
+            UpdateStatus.Checking -> "در حال بررسی…"
+            UpdateStatus.UpToDate -> "به‌روز است"
+            is UpdateStatus.Available -> "نسخهٔ ${s.info.versionName.toPersianDigits()} در دسترس است"
+            is UpdateStatus.Downloading -> "در حال دانلود… ${(s.progress * 100).roundToInt().toPersianDigits()}٪"
+            is UpdateStatus.Downloaded -> "آمادهٔ نصب است"
+            UpdateStatus.Installing -> "در حال نصب…"
+            is UpdateStatus.NeedsPermission -> "اجازهٔ نصب لازم است"
+            is UpdateStatus.Failed -> "بررسی ناموفق بود"
+            UpdateStatus.Idle -> "نسخهٔ ${APP_VERSION.toPersianDigits()}"
+        }
+        SettingRow("به‌روزرسانی برنامه", updateSubtitle) { updater.checkAsync(force = true) }
         LinkRow("وب‌سایت گنجورک", "ganjoorak.ir") { uriHandler.openUri("https://ganjoorak.ir") }
         LinkRow("گنجور", "اشعار و خوانش‌ها از ganjoor.net") { uriHandler.openUri("https://ganjoor.net") }
         LinkRow("کد منبع", "github.com/hadi7546/ganjoorak") { uriHandler.openUri("https://github.com/hadi7546/ganjoorak") }

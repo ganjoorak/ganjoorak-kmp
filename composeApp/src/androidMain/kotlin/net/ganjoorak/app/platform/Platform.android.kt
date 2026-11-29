@@ -4,13 +4,16 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.content.FileProvider
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.engine.okhttp.OkHttp
 import net.ganjoorak.app.data.offline.ByteStore
+import net.ganjoorak.app.ui.update.AppVersion
 import java.io.ByteArrayOutputStream
 import java.io.File
 import androidx.media3.common.AudioAttributes
@@ -107,6 +110,23 @@ actual fun shareImage(png: ByteArray, fileName: String): String? {
 }
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
+
+actual fun appVersion(): AppVersion {
+    val context = AndroidPlatform.context
+    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        info.longVersionCode
+    } else {
+        @Suppress("DEPRECATION")
+        info.versionCode.toLong()
+    }
+    return AppVersion(versionCode, info.versionName ?: "")
+}
 
 actual val usesSideNavigation: Boolean = false
 

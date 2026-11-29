@@ -67,6 +67,16 @@ class AppGraph {
     )
     val player by lazy { PlayerController(createAudioPlayer(), repository, scope) }
 
+    /** In-app auto-update from GitHub releases (see ui.update.UpdateManager). */
+    val updater by lazy {
+        net.ganjoorak.app.ui.update.UpdateManager(
+            http = http,
+            settings = settings,
+            platform = net.ganjoorak.app.ui.update.createUpdatePlatform(http),
+            scope = scope,
+        )
+    }
+
     companion object {
         /**
          * Public accounts API the website uses. Desktop QA can point this at a local

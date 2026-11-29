@@ -55,6 +55,10 @@ data class AppSettings(
     /** Local time of the daily notification, Asia/Tehran. */
     val dailyNotificationHour: Int = 9,
     val dailyNotificationMinute: Int = 0,
+    /** Wall-clock millis of the last update check; automatic checks run at most once a day. */
+    val lastUpdateCheckMillis: Long = 0,
+    /** A version the user dismissed with «بعداً» (or cancelled installing); not offered again. */
+    val skippedUpdateVersionCode: Long = 0,
 )
 
 /**

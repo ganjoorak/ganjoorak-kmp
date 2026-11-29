@@ -41,6 +41,11 @@ expect fun encodePng(image: androidx.compose.ui.graphics.ImageBitmap): ByteArray
  */
 expect fun shareImage(png: ByteArray, fileName: String): String?
 
+import net.ganjoorak.app.ui.update.AppVersion
+
+/** Installed app identity; versionCode 0 means "unknown" (desktop has no Android versionCode). */
+expect fun appVersion(): AppVersion
+
 /** Wall-clock milliseconds since the Unix epoch. */
 expect fun currentTimeMillis(): Long
 

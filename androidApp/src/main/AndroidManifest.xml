@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- In-app auto-update: the system installer needs this to install the downloaded APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".GanjoorakApplication"
@@ -34,6 +36,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/daily_poem_widget_info" />
         </receiver>
+
+        <!-- In-app auto-update: receives the PackageInstaller session result
+             (explicit intent only, so no intent-filter and not exported). -->
+        <receiver
+            android:name="net.ganjoorak.app.ui.update.InstallStatusReceiver"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"

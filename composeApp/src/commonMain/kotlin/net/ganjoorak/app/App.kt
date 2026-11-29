@@ -67,6 +67,8 @@ import net.ganjoorak.app.ui.search.SearchScreen
 import net.ganjoorak.app.ui.settings.SettingsScreen
 import net.ganjoorak.app.ui.stories.StoryViewer
 import net.ganjoorak.app.ui.theme.GanjoorakTheme
+import net.ganjoorak.app.ui.update.UpdateSheetContent
+import net.ganjoorak.app.ui.update.showPrompt
 
 /** Root composable shared by every platform. */
 @Composable
@@ -151,6 +153,11 @@ private fun AppShell() {
         refreshDailyPoemWidget()
     }
 
+    // In-app auto-update from GitHub releases (Hadi 2026-11-29): at most once
+    // a day, quiet unless a newer version is available.
+    val updateState by graph.updater.state.collectAsState()
+    LaunchedEffect(Unit) { graph.updater.check() }
+
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val goTo: (AppRoute) -> Unit = { route -> backStack.switchTo(route) }
     val openSearch = { backStack.open(SearchRoute, singleTop = true) }
@@ -222,6 +229,12 @@ private fun AppShell() {
                         storyViewer = storyState.people to index
                     },
                 )
+            }
+        }
+
+        if (updateState.showPrompt) {
+            AdaptiveSheet(onDismissRequest = { graph.updater.dismiss() }) {
+                UpdateSheetContent(state = updateState, manager = graph.updater)
             }
         }
 
