@@ -17,23 +17,27 @@ import androidx.compose.runtime.staticCompositionLocalOf
  * recitation starting) self-corrects instead of peeking out.
  */
 internal class BottomBarHideState(val behavior: BottomBarScrollBehavior) {
-    private var chromeHeightPx by mutableFloatStateOf(0f)
-    private var barHeightPx by mutableFloatStateOf(0f)
+    // Backing fields are named differently from the setters below: a
+    // `private var chromeHeightPx` would generate a private
+    // setChromeHeightPx(F)V that clashes on the JVM with the explicit
+    // setter of the same signature.
+    private var chromeHeightPxValue by mutableFloatStateOf(0f)
+    private var barHeightPxValue by mutableFloatStateOf(0f)
 
     fun setChromeHeightPx(heightPx: Float) {
-        if (chromeHeightPx == heightPx) return
-        chromeHeightPx = heightPx
+        if (chromeHeightPxValue == heightPx) return
+        chromeHeightPxValue = heightPx
         updateLimit()
     }
 
     fun setBarHeightPx(heightPx: Float) {
-        if (barHeightPx == heightPx) return
-        barHeightPx = heightPx
+        if (barHeightPxValue == heightPx) return
+        barHeightPxValue = heightPx
         updateLimit()
     }
 
     private fun updateLimit() {
-        behavior.state.heightOffsetLimit = -(chromeHeightPx + barHeightPx)
+        behavior.state.heightOffsetLimit = -(chromeHeightPxValue + barHeightPxValue)
     }
 }
 
