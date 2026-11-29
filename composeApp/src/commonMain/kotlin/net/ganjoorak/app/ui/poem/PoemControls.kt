@@ -1,6 +1,7 @@
 package net.ganjoorak.app.ui.poem
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -150,6 +152,15 @@ fun BoxScope.PoemFloatingControls(
  * recitation list, as before. The menu chip stays visible even when there
  * is no poem (empty or «دنبال‌شده‌ها» feed) — it is the only entry to the
  * menu sheet.
+ *
+ * Width (Hadi 2026-11-29 — the fa7749c build's full-width bar was a wide
+ * empty capsule with a pill inside it, covering verses): like Twine's
+ * ReaderActionPill the bar hugs its contents. Idle it is just the controls
+ * row, so it wraps to the row's width and sits centered; while a recitation
+ * plays the chip / expanded player / queue need the width, so the bar goes
+ * full-width. The size change animates instead of jumping. The controls
+ * are never nested inside a second pill — menu, play, share, heart and the
+ * poet portrait sit directly on the one panel.
  */
 @Composable
 private fun BoxScope.PhonePoemFloatingControls(
@@ -195,16 +206,23 @@ private fun BoxScope.PhonePoemFloatingControls(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Twine's ReaderActionPill is wrap-content: the pill hugs its items.
+        // Idle the bar is just the controls row, so it wraps to the row's
+        // width and sits centered instead of stretching into a wide empty
+        // capsule (the fa7749c screenshot defect); while a recitation plays
+        // the chip / expanded player / queue need the width, so the bar goes
+        // full-width. The size change animates instead of jumping.
+        val barWidth = if (playerState.isActive) Modifier.fillMaxWidth() else Modifier.wrapContentWidth()
         val pill = LocalPillColors.current
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = barWidth.animateContentSize(),
             shape = PillPanelShape,
             color = pill.container,
             contentColor = pill.content,
             shadowElevation = 16.dp,
             border = BorderStroke(1.dp, pill.border),
         ) {
-            Column(Modifier.fillMaxWidth()) {
+            Column(barWidth, horizontalAlignment = Alignment.CenterHorizontally) {
                 AnimatedVisibility(visible = queueExpanded) {
                     Column {
                         ExpandedPlayer(
@@ -235,12 +253,14 @@ private fun BoxScope.PhonePoemFloatingControls(
                 }
                 // Twine's pill row, flat: no sub-group pills anymore — the menu,
                 // the play toggle, share, heart and the poet portrait sit
-                // directly on the panel, 8dp apart, 12dp from the edges.
-                // Five items on a 360dp phone: 4×48dp slots + the 72dp play
-                // toggle + 4×8dp gaps + 24dp padding = 320dp of 336dp.
+                // directly on the panel, 8dp apart, 12dp from the edges. The
+                // row wraps its contents, so this is also the pill's width:
+                // five items on a 360dp phone are 4×48dp slots + the 72dp play
+                // toggle + 4×8dp gaps + 24dp padding = 320dp; fewer items (no
+                // recitation, no poet) make a narrower pill.
                 Row(
                     Modifier
-                        .fillMaxWidth()
+                        .wrapContentWidth()
                         .height(PillBarHeight)
                         .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
