@@ -91,7 +91,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage, TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Ganjoorak"
-            packageVersion = "1.0.2"
+            packageVersion = "1.0.3"
             description = "Persian poetry reader for Ganjoor"
             vendor = "Ganjoorak"
             linux {
