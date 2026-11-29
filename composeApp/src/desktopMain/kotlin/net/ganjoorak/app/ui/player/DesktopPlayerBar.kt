@@ -244,7 +244,7 @@ private fun TrackInfo(state: PlayerState, modifier: Modifier = Modifier) {
     }
 }
 
-/** Play/pause, styled like the poem screen's PlayCapsule. Long-press opens the recitation list. */
+/** Play/pause, styled like the poem screen's play toggle. Long-press opens the recitation list. */
 @Composable
 private fun DesktopPlayButton(
     isPlaying: Boolean,

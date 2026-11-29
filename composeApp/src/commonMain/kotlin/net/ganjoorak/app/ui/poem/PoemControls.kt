@@ -1,9 +1,7 @@
 package net.ganjoorak.app.ui.poem
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,11 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -28,7 +22,6 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -41,13 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -56,6 +45,13 @@ import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.LocalAppActions
+import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.components.PillBarHeight
+import net.ganjoorak.app.ui.components.PillBarSlotWidth
+import net.ganjoorak.app.ui.components.PillIconButton
+import net.ganjoorak.app.ui.components.PillItemButton
+import net.ganjoorak.app.ui.components.PillPanelShape
+import net.ganjoorak.app.ui.components.PillToggleButton
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
@@ -63,20 +59,19 @@ import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.PlayerBar
 import net.ganjoorak.app.ui.player.RecitationQueue
 
-/** Height the floating bar takes at the bottom when nothing is playing (controls row only); poem lists pad their end by this much. */
-val PoemControlsHeight = 80.dp
+/** Height the floating bar takes at the bottom when nothing is playing (controls row only); poem lists pad their end by this much. Twine's pill row is 64dp + the 10dp top/bottom margins. */
+val PoemControlsHeight = 84.dp
 
 /**
  * Height the floating bar takes while a recitation is playing: the player
- * row (48dp) + divider + controls row (48dp) + the 10dp margins, rounded up.
+ * row (48dp) + divider + controls row (64dp) + the 10dp margins.
  * [poemChromeBottomSpace] switches to this so verses are never hidden
  * under the attached player.
  */
-val PoemControlsHeightPlaying = 124.dp
-
-private val BarHeight = 48.dp
+val PoemControlsHeightPlaying = 133.dp
 
 /** Actions for the poem currently on screen, published so the desktop side nav can host them. */
+
 data class PoemChrome(
     val poem: Poem,
     val isSaved: Boolean,
@@ -200,11 +195,14 @@ private fun BoxScope.PhonePoemFloatingControls(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
+        val pill = LocalPillColors.current
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = colors.surfaceContainerHigh,
-            shadowElevation = 6.dp,
+            shape = PillPanelShape,
+            color = pill.container,
+            contentColor = pill.content,
+            shadowElevation = 16.dp,
+            border = BorderStroke(1.dp, pill.border),
         ) {
             Column(Modifier.fillMaxWidth()) {
                 AnimatedVisibility(visible = queueExpanded) {
@@ -212,6 +210,7 @@ private fun BoxScope.PhonePoemFloatingControls(
                         recitations = playerState.recitations,
                         currentId = playerState.recitation?.id,
                         isPlaying = playerState.isPlaying,
+                        onDarkPill = true,
                         onSelect = {
                             player.playRecitation(it)
                             listHost.open = false
@@ -230,33 +229,49 @@ private fun BoxScope.PhonePoemFloatingControls(
                     }
                     HorizontalDivider(color = colors.outlineVariant)
                 }
+                // Twine's pill row, flat: no sub-group pills anymore — the menu,
+                // the play toggle, share, heart and the poet portrait sit
+                // directly on the panel, 8dp apart, 12dp from the edges.
+                // Five items on a 360dp phone: 4×48dp slots + the 72dp play
+                // toggle + 4×8dp gaps + 24dp padding = 320dp of 336dp.
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(BarHeight)
-                        .padding(horizontal = 4.dp),
+                        .height(PillBarHeight)
+                        .padding(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Pill { BarIcon(Icons.Filled.Menu, "منو", app.openMenu) }
+                    extra?.invoke(this)
+                    PillIconButton(Icons.Filled.Menu, "منو", app.openMenu, minWidth = PillBarSlotWidth)
                     if (poem != null) {
                         if (showPlayCapsule) {
-                            Pill { PlayCapsule(isPlaying, onPlay, onPlayLongPress) }
-                        }
-                        Pill {
-                            extra?.invoke(this)
-                            BarIcon(Icons.Filled.Share, "هم‌رسانی", onShare)
-                            BarIcon(
-                                if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                if (isSaved) "حذف از پسندیده‌ها" else "پسندیدن",
-                                onToggleSave,
-                                tint = if (isSaved) colors.error else null,
+                            PillToggleButton(
+                                label = if (isPlaying) "توقف خوانش" else "پخش خوانش",
+                                icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                onClick = onPlay,
+                                // Fixed-active, like Twine's watch button in the
+                                // video pill: the primary action always reads
+                                // as the lighter inner pill. 72dp, not 88dp,
+                                // so the five items still fit a 360dp phone.
+                                active = true,
+                                onLongClick = onPlayLongPress,
+                                activeWidth = 72.dp,
+                                inactiveWidth = 72.dp,
                             )
-                            val key = poem.poetKey
-                            if (key != null && onOpenPoet != null) {
-                                BarItem(onClick = { onOpenPoet(key) }, description = poem.poetName) {
-                                    PoetAvatar(poem.poetName, poem.poetImageUrl, 28.dp)
-                                }
+                        }
+                        PillIconButton(Icons.Filled.Share, "هم‌رسانی", onShare, minWidth = PillBarSlotWidth)
+                        PillIconButton(
+                            if (isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            if (isSaved) "حذف از پسندیده‌ها" else "پسندیدن",
+                            onToggleSave,
+                            tint = if (isSaved) pill.error else null,
+                            minWidth = PillBarSlotWidth,
+                        )
+                        val key = poem.poetKey
+                        if (key != null && onOpenPoet != null) {
+                            PillItemButton(onClick = { onOpenPoet(key) }, description = poem.poetName, minWidth = PillBarSlotWidth) {
+                                PoetAvatar(poem.poetName, poem.poetImageUrl, 28.dp)
                             }
                         }
                     }
@@ -286,60 +301,6 @@ private fun BoxScope.DesktopPoemFloatingControls(
     // [extra] is phone-only (the v0.1.2 chip); desktop does not render it here.
     // Long-press on play is phone-only too: the desktop rail has no recitation list.
     PublishPoemChrome(poem, isSaved, isPlaying, onToggleSave, onShare, onPlay, onOpenPoet)
-}
-
-/** One floating group of the bar. One tonal step above the bar container so the groups read as controls sitting on the bar, not as flat paint. */
-@Composable
-private fun Pill(content: @Composable RowScope.() -> Unit) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp) {
-        Row(
-            Modifier.height(BarHeight).padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
-}
-
-@Composable
-private fun BarItem(onClick: () -> Unit, description: String, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .selectable(selected = false, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** An icon-only item of the pill; [description] is what screen readers announce. */
-@Composable
-fun BarIcon(icon: ImageVector, description: String, onClick: () -> Unit, tint: Color? = null) {
-    BarItem(onClick, description) {
-        Icon(icon, contentDescription = description, tint = tint ?: MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-    }
-}
-
-/** Play/pause as a plain icon button in the pill. Tap only plays/pauses; long-press opens the recitation list (see [onLongClick]). */
-@Composable
-private fun PlayCapsule(isPlaying: Boolean, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
-    val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(colors.primary)
-    val content by animateColorAsState(colors.onPrimary)
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(container)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-            contentDescription = if (isPlaying) "توقف خوانش" else "پخش خوانش",
-            tint = content,
-        )
-    }
 }
 
 @Composable

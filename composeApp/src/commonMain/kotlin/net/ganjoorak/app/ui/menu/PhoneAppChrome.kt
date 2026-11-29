@@ -1,5 +1,12 @@
 package net.ganjoorak.app.ui.menu
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +21,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Favorite
@@ -29,14 +36,14 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -44,10 +51,15 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.platform.isDesktop
+import net.ganjoorak.app.ui.components.LocalPillColors
+import net.ganjoorak.app.ui.components.PillIconSlotWidth
+import net.ganjoorak.app.ui.components.PillShape
+import net.ganjoorak.app.ui.components.PillSizeSpringSpec
+import net.ganjoorak.app.ui.components.ToggleColorSpringSpec
 import net.ganjoorak.app.util.toPersianDigits
 
-/** Height of the floating destination pill (Google Photos style). */
-val FloatingNavPillHeight = 56.dp
+/** Height of the floating destination pill — Twine's pill row is 64dp tall. */
+val FloatingNavPillHeight = 64.dp
 
 /** Gap between the pill row and the bottom edge, above the system gesture bar. */
 val FloatingNavBottomMargin = 12.dp
@@ -55,14 +67,14 @@ val FloatingNavBottomMargin = 12.dp
 /** Side margin of the floating pill row. */
 val FloatingNavSideMargin = 12.dp
 
-/** Diameter of the separate circular search button next to the pill. */
-val FloatingNavSearchSize = 48.dp
+/** Diameter of the separate circular search button next to the pill — the pill row height, like Twine's 64dp bar. */
+val FloatingNavSearchSize = 64.dp
 
 /** Gap between the pill and the search circle. */
 val FloatingNavSearchGap = 8.dp
 
-/** Inner padding of the pill around its destinations. */
-private val PillInnerPadding = 6.dp
+/** Inner padding of the pill around its destinations — Twine's 12dp row padding. */
+private val PillInnerPadding = 12.dp
 
 /** Height of one destination inside the pill (pill height minus inner padding). */
 private val NavItemHeight = FloatingNavPillHeight - PillInnerPadding * 2
@@ -126,6 +138,7 @@ fun PhoneAppChrome(
 ) {
     val hideState = LocalBottomBarHideState.current
     val behavior = hideState.behavior
+    val pill = LocalPillColors.current
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).nestedScroll(behavior.nestedScrollConnection)) { navContent() }
@@ -153,10 +166,11 @@ fun PhoneAppChrome(
                 modifier = Modifier
                     .weight(1f)
                     .height(FloatingNavPillHeight),
-                shape = RoundedCornerShape(percent = 50),
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                shape = PillShape,
+                color = pill.container,
+                contentColor = pill.content,
                 shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, pill.border),
             ) {
                 Row(
                     Modifier
@@ -201,15 +215,16 @@ fun PhoneAppChrome(
                 onClick = onOpenSearch,
                 modifier = Modifier.size(FloatingNavSearchSize),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                color = pill.container,
+                contentColor = pill.content,
                 shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, pill.border),
             ) {
                 Box(
                     Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Search, contentDescription = "جست‌وجو")
+                    Icon(Icons.Filled.Search, contentDescription = "جست‌وجو", modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -219,10 +234,13 @@ fun PhoneAppChrome(
 }
 
 /**
- * One destination inside the pill. Selected: a [primary] pill with icon +
- * label (the label shows only for the selected item). Unselected: icon only.
- * The followed-count badge shows on the Saved icon while it is unselected;
- * on the selected pill it would crowd the label, and the user is already
+ * One destination inside the pill — Twine's toggle item. ONE composable for
+ * both states, so the width springs instead of swapping: when selected it is
+ * the lighter inner pill (icon + label, [PillSizeSpringSpec] growing it);
+ * unselected it is a bare 20dp icon in a 52dp slot, the label only fading
+ * out. Background and content colour ride the same bouncy spring. The
+ * followed-count badge shows on the Saved icon while it is unselected; on
+ * the selected pill it would crowd the label, and the user is already
  * looking at the list.
  */
 @Composable
@@ -234,42 +252,53 @@ private fun NavDestination(
     badgeCount: Int = 0,
     onClick: () -> Unit,
 ) {
-    if (selected) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+    val pill = LocalPillColors.current
+    val transition = updateTransition(selected, label = "navDestination")
+    val background by transition.animateColor(transitionSpec = { ToggleColorSpringSpec }) {
+        if (it) pill.innerActive else Color.Transparent
+    }
+    val contentColor by transition.animateColor(transitionSpec = { ToggleColorSpringSpec }) {
+        if (it) pill.innerActiveContent else pill.contentVariant
+    }
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.animateContentSize(PillSizeSpringSpec),
+        shape = PillShape,
+        color = background,
+        contentColor = contentColor,
+    ) {
+        Row(
+            Modifier
+                .height(NavItemHeight)
+                .widthIn(min = PillIconSlotWidth)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                Modifier
-                    .height(NavItemHeight)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            BadgedBox(
+                badge = {
+                    if (!selected && badgeCount > 0) {
+                        Badge { Text(badgeCount.toPersianDigits()) }
+                    }
+                },
             ) {
-                Icon(selectedIcon, contentDescription = null)
+                Icon(
+                    if (selected) selectedIcon else unselectedIcon,
+                    contentDescription = label,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     softWrap = false,
                 )
-            }
-        }
-    } else {
-        IconButton(
-            onClick = onClick,
-            modifier = Modifier.size(NavItemHeight),
-        ) {
-            BadgedBox(
-                badge = {
-                    if (badgeCount > 0) {
-                        Badge { Text(badgeCount.toPersianDigits()) }
-                    }
-                },
-            ) {
-                Icon(unselectedIcon, contentDescription = label)
             }
         }
     }

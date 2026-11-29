@@ -166,6 +166,45 @@ private val PaperColors = lightColorScheme(
 // only as internal defaults (20/32/48dp). extraLarge is 28dp (the
 // expressive value) instead of the old 20dp. Only corners change; sizes and
 // padding stay put.
+
+/**
+ * The floating-pill palette (Twine's ReaderActionPill, Hadi 2026-11-29): the
+ * pills always read dark — like Twine's reader panel, which forces its dark
+ * scheme around the bar — in every theme, including Dark (where
+ * `inverseSurface` is light) and Dynamic (where the wallpaper could tint any
+ * role). It is built from our own Dark scheme roles, never raw hex and never
+ * Twine's colours: the container is a step above the near-black background,
+ * the inactive inner pill one step above that, the active inner pill the dark
+ * scheme's `primaryContainer`. Content pairs are the matching dark-scheme
+ * on-* roles, so contrast stays >= 4.5:1 by construction (same pairs as the
+ * Dark scheme itself). The pills deliberately do NOT follow the wallpaper in
+ * Dynamic mode: they are fixed chrome, like Twine's dark panel.
+ */
+@Immutable
+data class PillColors(
+    val container: Color,
+    val content: Color,
+    val contentVariant: Color,
+    val innerInactive: Color,
+    val innerActive: Color,
+    val innerActiveContent: Color,
+    val border: Color,
+    /** The saved-heart red — the dark scheme's error, light enough to read on the dark container (the light scheme's error is too dark on it). */
+    val error: Color,
+)
+
+val LocalPillColors = staticCompositionLocalOf {
+    PillColors(
+        container = DarkColors.surfaceContainerHigh,
+        content = DarkColors.onSurface,
+        contentVariant = DarkColors.onSurfaceVariant,
+        innerInactive = DarkColors.surfaceContainerHighest,
+        innerActive = DarkColors.primaryContainer,
+        innerActiveContent = DarkColors.onPrimaryContainer,
+        border = DarkColors.outlineVariant,
+        error = DarkColors.error,
+    )
+}
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(6.dp),
