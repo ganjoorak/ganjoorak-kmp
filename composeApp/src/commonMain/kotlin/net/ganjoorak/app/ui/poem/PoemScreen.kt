@@ -71,6 +71,7 @@ import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.rememberLoader
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.share.ShareSheet
+import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
 
 @Composable
@@ -156,31 +157,16 @@ fun PoemScreen(
             }
         }
 
-        PoemFloatingControls(
-            poem = poem,
-            isSaved = poem != null && saved.any { it.ref == poem.ref },
-            isPlaying = poem != null && player.poemRef == poem.ref && player.isPlaying,
-            onToggleSave = { poem?.let(graph.library::toggleSaved) },
-            onShare = { selection = LineSelection() },
-            onPlay = { poem?.let { p -> if (player.poemRef == p.ref) graph.player.toggle() else graph.player.play(p) } },
-            onPlayLongPress = {
-                poem?.let { p ->
-                    if (player.poemRef != p.ref) graph.player.play(p)
-                    recitationListHost.open = true
-                }
-            },
-            onOpenPoet = onOpenPoet,
-        )
         val currentSelection = selection
-        if (currentSelection != null && poem != null) {
-            PoemSelectionBar(
-                lineCount = currentSelection.count,
+        val selectionChrome = if (currentSelection != null && poem != null) {
+            PoemSelectionChrome(
+                count = currentSelection.count,
                 signedIn = account.isSignedIn,
                 saving = savingQuote,
                 onClose = { selection = null },
-                onSave = {
+                onSave = save@{
                     val range = currentSelection.range
-                    if (savingQuote || range == null) return@PoemSelectionBar
+                    if (savingQuote || range == null) return@save
                     val last = minOf(range.last, range.first + MAX_QUOTE_LINES - 1)
                     savingQuote = true
                     scope.launch {
@@ -221,7 +207,30 @@ fun PoemScreen(
                     selection = null
                     sharing = true
                 },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = poemChromeBottomSpace()),
+            )
+        } else {
+            null
+        }
+        PoemFloatingControls(
+            poem = poem,
+            isSaved = poem != null && saved.any { it.ref == poem.ref },
+            isPlaying = poem != null && player.poemRef == poem.ref && player.isPlaying,
+            onToggleSave = { poem?.let(graph.library::toggleSaved) },
+            onShare = { selection = LineSelection() },
+            onPlay = { poem?.let { p -> if (player.poemRef == p.ref) graph.player.toggle() else graph.player.play(p) } },
+            onPlayLongPress = {
+                poem?.let { p ->
+                    if (player.poemRef != p.ref) graph.player.play(p)
+                    recitationListHost.open = true
+                }
+            },
+            onOpenPoet = onOpenPoet,
+            selection = selectionChrome,
+        )
+        if (usesSideNavigation && selectionChrome != null) {
+            PoemSelectionBar(
+                selectionChrome,
+                Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = poemChromeBottomSpace()))

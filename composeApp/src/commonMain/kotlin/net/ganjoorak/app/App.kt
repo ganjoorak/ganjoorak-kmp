@@ -119,12 +119,14 @@ private fun AppShell() {
     // animates back to fully shown, exactly like Twine's `LaunchedEffect`
     // on `hasActiveTrack`. The feed is a pager: paging forward is a scroll
     // down, which would hide the pill for good, so it never hides there; it
-    // also comes back whenever the route changes.
+    // also comes back whenever the route changes. While picking مصرع the pill
+    // is the selection bar, so it stays put then too.
     val playerState by graph.player.state.collectAsState()
     val onFeed by rememberUpdatedState(current is FeedRoute)
-    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive && !onFeed })
+    val selecting = poemChromeHost.current?.selection != null
+    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive && !onFeed && poemChromeHost.current?.selection == null })
     val bottomBarHideState = remember(bottomBarBehavior) { BottomBarHideState(bottomBarBehavior) }
-    LaunchedEffect(playerState.isActive, current) {
+    LaunchedEffect(playerState.isActive, current, selecting) {
         if (bottomBarBehavior.state.heightOffset != 0f) {
             animate(initialValue = bottomBarBehavior.state.heightOffset, targetValue = 0f) { value, _ ->
                 bottomBarBehavior.state.heightOffset = value

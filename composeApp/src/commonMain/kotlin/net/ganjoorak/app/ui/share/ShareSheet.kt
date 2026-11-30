@@ -17,11 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -35,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFontFamilyResolver
@@ -54,11 +49,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.data.Poem
@@ -73,7 +65,6 @@ import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.ui.theme.MotionTokens
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
-import net.ganjoorak.app.util.toPersianDigits
 
 /** Fonts offered for share images, as on the website. */
 private val SHARE_FONTS = listOf(PoemFont.Vazirmatn, PoemFont.Samim, PoemFont.Gandom, PoemFont.Parastoo, PoemFont.Sahel)
@@ -83,18 +74,15 @@ private enum class ShareAction { Link, Text, Image }
 /**
  * The poem share sheet: a compact preview at the image's true 4:5 ratio, the
  * style choices (template swatches, layout, font) under it, and the share
- * actions in a bar pinned to the bottom. [lines] are the مصرع picked in the
- * poem viewer (Spotify-lyrics style); without them (the feed) the sheet shows
- * its own verse list to pick from.
+ * actions in a bar pinned to the bottom. The مصرع are picked in the poem
+ * viewer (Spotify-lyrics style), never here: [lines] are those indices, and
+ * without them (the feed) the card takes the poem's opening lines.
  */
 @Composable
 fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
     val settings by AppGraph.instance.settings.settings.collectAsState()
     val allLines = remember(poem) { poem.quoteLines() }
-    val showPicker = lines == null
-    var selected by remember(poem, lines) {
-        mutableStateOf(lines ?: allLines.indices.take(4).toSet())
-    }
+    val selected = lines ?: allLines.indices.take(4).toSet()
     var theme by remember { mutableStateOf(ShareTheme.Night) }
     var layout by remember { mutableStateOf(ShareLayout.Single) }
     var font by remember { mutableStateOf(settings.poemFont.takeIf { it in SHARE_FONTS } ?: PoemFont.Vazirmatn) }
@@ -203,27 +191,6 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
                     }
                 }
             }
-            if (showPicker) item(key = "select") {
-                Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${selected.size.toPersianDigits()} مصرع از ${allLines.size.toPersianDigits()}",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    val all = selected.size == allLines.size && allLines.isNotEmpty()
-                    TextButton(onClick = { selected = if (all) emptySet() else allLines.indices.toSet() }) {
-                        Text(if (all) "لغو انتخاب همه" else "انتخاب همه")
-                    }
-                }
-            }
-            if (showPicker) itemsIndexed(allLines, key = { index, _ -> "l$index" }) { index, line ->
-                VerseRow(
-                    line = line,
-                    selected = index in selected,
-                    fontFamily = families.getValue(font),
-                    onClick = { selected = if (index in selected) selected - index else selected + index },
-                )
-            }
         }
 
         Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -280,40 +247,6 @@ private fun ThemeSwatch(theme: ShareTheme, selected: Boolean, onClick: () -> Uni
         contentAlignment = Alignment.Center,
     ) {
         Text("شعر", style = MaterialTheme.typography.labelMedium, color = theme.title)
-    }
-}
-
-@Composable
-private fun VerseRow(line: String, selected: Boolean, fontFamily: FontFamily, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val background by animateColorAsState(if (selected) colors.secondaryContainer else Color.Transparent, MotionTokens.fast())
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(background)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .then(if (selected) Modifier.background(colors.primary) else Modifier.border(1.5.dp, colors.outline, CircleShape)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.onPrimary)
-        }
-        Text(
-            line,
-            style = TextStyle(fontFamily = fontFamily, fontSize = 16.sp),
-            color = colors.onSurface,
-            textAlign = TextAlign.Start,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
