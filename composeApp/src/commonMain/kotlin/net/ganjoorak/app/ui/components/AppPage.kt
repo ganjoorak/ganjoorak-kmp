@@ -76,7 +76,7 @@ fun AppPage(
             contentPadding = PaddingValues(
                 start = persistent.calculateStartPadding(layout),
                 end = persistent.calculateEndPadding(layout),
-                bottom = systemBars.calculateBottomPadding() + persistent.calculateBottomPadding(),
+                bottom = maxOf(systemBars.calculateBottomPadding(), persistent.calculateBottomPadding()),
             ),
         ) {
             item(key = "page-header") { AppPageHeader(title, subtitle, headerExtra) }

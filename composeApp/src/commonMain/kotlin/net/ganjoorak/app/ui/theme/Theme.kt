@@ -36,40 +36,47 @@ import net.ganjoorak.app.resources.tanha
 import net.ganjoorak.app.resources.vazirmatn
 import org.jetbrains.compose.resources.Font
 
-// Tonal Material 3 schemes seeded from Persian turquoise (firouzeh), with a saffron tertiary
-// for the occasional warm accent.
+// M3 Expressive polish (Phase A, revised 2026-11-27): MONOCHROME schemes —
+// NO olive/sage/green hue anywhere. Light is white with primary #171717
+// (the pre-Phase-A look), Dark is near-black with primary #E5E5E5, Paper
+// keeps its brown primary #785A32. The three roles in each scheme are
+// distinct by TONE only (all R=G=B greys in Light/Dark; browns in Paper),
+// never by hue — the #D6D3CC TonalSpot seed is no longer the colour basis.
+// Every on-* pair below is >= 4.5:1 (checked numerically, see the
+// contrast script); Paper's tertiary was sage green and is now brown.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF006A6A),
+    primary = Color(0xFF171717),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF9CF1F0),
-    onPrimaryContainer = Color(0xFF004F4F),
-    inversePrimary = Color(0xFF80D5D4),
-    secondary = Color(0xFF4A6363),
+    primaryContainer = Color(0xFFE2E2E2),
+    onPrimaryContainer = Color(0xFF1C1C1C),
+    secondary = Color(0xFF5C5C5C),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCCE8E7),
-    onSecondaryContainer = Color(0xFF324B4B),
-    tertiary = Color(0xFF745B0C),
+    secondaryContainer = Color(0xFFE8E8E8),
+    onSecondaryContainer = Color(0xFF262626),
+    tertiary = Color(0xFF6E6E6E),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDF93),
-    onTertiaryContainer = Color(0xFF584400),
-    background = Color(0xFFF4FBFA),
-    onBackground = Color(0xFF161D1D),
-    surface = Color(0xFFF4FBFA),
-    onSurface = Color(0xFF161D1D),
-    surfaceVariant = Color(0xFFDAE5E4),
-    onSurfaceVariant = Color(0xFF3F4948),
-    surfaceTint = Color(0xFF006A6A),
-    inverseSurface = Color(0xFF2B3231),
-    inverseOnSurface = Color(0xFFECF2F1),
-    surfaceBright = Color(0xFFF4FBFA),
-    surfaceDim = Color(0xFFD5DBDB),
+    tertiaryContainer = Color(0xFFEFEFEF),
+    onTertiaryContainer = Color(0xFF2E2E2E),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF1C1C1C),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF1C1C1C),
+    surfaceVariant = Color(0xFFE9E9E9),
+    onSurfaceVariant = Color(0xFF4A4A4A),
+    surfaceTint = Color(0xFF171717),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFEFF5F4),
-    surfaceContainer = Color(0xFFE9EFEE),
-    surfaceContainerHigh = Color(0xFFE3E9E9),
-    surfaceContainerHighest = Color(0xFFDDE4E3),
-    outline = Color(0xFF6F7979),
-    outlineVariant = Color(0xFFBEC9C8),
+    surfaceContainerLow = Color(0xFFF7F7F7),
+    surfaceContainer = Color(0xFFF1F1F1),
+    surfaceContainerHigh = Color(0xFFEBEBEB),
+    surfaceContainerHighest = Color(0xFFE4E4E4),
+    outline = Color(0xFF747474),
+    outlineVariant = Color(0xFFC7C7C7),
+    inverseSurface = Color(0xFF2F2F2F),
+    inverseOnSurface = Color(0xFFF2F2F2),
+    inversePrimary = Color(0xFFC7C7C7),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFDADADA),
     error = Color(0xFFBA1A1A),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
@@ -77,89 +84,134 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF80D5D4),
-    onPrimary = Color(0xFF003737),
-    primaryContainer = Color(0xFF004F4F),
-    onPrimaryContainer = Color(0xFF9CF1F0),
-    inversePrimary = Color(0xFF006A6A),
-    secondary = Color(0xFFB0CCCB),
-    onSecondary = Color(0xFF1B3534),
-    secondaryContainer = Color(0xFF324B4B),
-    onSecondaryContainer = Color(0xFFCCE8E7),
-    tertiary = Color(0xFFE4C36C),
-    onTertiary = Color(0xFF3D2E00),
-    tertiaryContainer = Color(0xFF584400),
-    onTertiaryContainer = Color(0xFFFFDF93),
-    background = Color(0xFF0E1514),
-    onBackground = Color(0xFFDDE4E3),
-    surface = Color(0xFF0E1514),
-    onSurface = Color(0xFFDDE4E3),
-    surfaceVariant = Color(0xFF3F4948),
-    onSurfaceVariant = Color(0xFFBEC9C8),
-    surfaceTint = Color(0xFF80D5D4),
-    inverseSurface = Color(0xFFDDE4E3),
-    inverseOnSurface = Color(0xFF2B3231),
-    surfaceBright = Color(0xFF343A3A),
-    surfaceDim = Color(0xFF0E1514),
-    surfaceContainerLowest = Color(0xFF090F0F),
-    surfaceContainerLow = Color(0xFF161D1D),
-    surfaceContainer = Color(0xFF1A2121),
-    surfaceContainerHigh = Color(0xFF252B2B),
-    surfaceContainerHighest = Color(0xFF303636),
-    outline = Color(0xFF889392),
-    outlineVariant = Color(0xFF3F4948),
+    primary = Color(0xFFE5E5E5),
+    onPrimary = Color(0xFF1B1B1B),
+    primaryContainer = Color(0xFF3D3D3D),
+    onPrimaryContainer = Color(0xFFF2F2F2),
+    secondary = Color(0xFFC6C6C6),
+    onSecondary = Color(0xFF1B1B1B),
+    secondaryContainer = Color(0xFF2E2E2E),
+    onSecondaryContainer = Color(0xFFE8E8E8),
+    tertiary = Color(0xFFA8A8A8),
+    onTertiary = Color(0xFF1B1B1B),
+    tertiaryContainer = Color(0xFF3A3A3A),
+    onTertiaryContainer = Color(0xFFEFEFEF),
+    background = Color(0xFF131313),
+    onBackground = Color(0xFFE5E5E5),
+    surface = Color(0xFF131313),
+    onSurface = Color(0xFFE5E5E5),
+    surfaceVariant = Color(0xFF464646),
+    onSurfaceVariant = Color(0xFFC7C7C7),
+    surfaceTint = Color(0xFFE5E5E5),
+    surfaceContainerLowest = Color(0xFF0E0E0E),
+    surfaceContainerLow = Color(0xFF1B1B1B),
+    surfaceContainer = Color(0xFF202020),
+    surfaceContainerHigh = Color(0xFF2A2A2A),
+    surfaceContainerHighest = Color(0xFF353535),
+    outline = Color(0xFF8F8F8F),
+    outlineVariant = Color(0xFF464646),
+    inverseSurface = Color(0xFFE5E5E5),
+    inverseOnSurface = Color(0xFF2F2F2F),
+    inversePrimary = Color(0xFF171717),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF383838),
+    surfaceDim = Color(0xFF131313),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
 )
 
-// Sepia ink on cream paper, with an olive tertiary.
 private val PaperColors = lightColorScheme(
     primary = Color(0xFF785A32),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFF6DDB8),
-    onPrimaryContainer = Color(0xFF5D431D),
-    inversePrimary = Color(0xFFE9C08F),
-    secondary = Color(0xFF6F5B40),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEEDFC6),
-    onSecondaryContainer = Color(0xFF56442B),
-    tertiary = Color(0xFF50643F),
+    onPrimary = Color(0xFFFAF7ED),
+    primaryContainer = Color(0xFFEEE8D8),
+    onPrimaryContainer = Color(0xFF403428),
+    secondary = Color(0xFF6B5B45),
+    onSecondary = Color(0xFFFAF7ED),
+    secondaryContainer = Color(0xFFEDE2C5),
+    onSecondaryContainer = Color(0xFF201B0A),
+    tertiary = Color(0xFF7A5C3E),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFD3EABB),
-    onTertiaryContainer = Color(0xFF394C29),
+    tertiaryContainer = Color(0xFFEAD9C2),
+    onTertiaryContainer = Color(0xFF3E2F1E),
     background = Color(0xFFF4F0E5),
-    onBackground = Color(0xFF3A2F23),
+    onBackground = Color(0xFF403428),
     surface = Color(0xFFF4F0E5),
-    onSurface = Color(0xFF3A2F23),
-    surfaceVariant = Color(0xFFEEE1CF),
+    onSurface = Color(0xFF403428),
+    surfaceVariant = Color(0xFFEEE8D8),
     onSurfaceVariant = Color(0xFF6E604E),
     surfaceTint = Color(0xFF785A32),
-    inverseSurface = Color(0xFF3A2F23),
-    inverseOnSurface = Color(0xFFF7EEE2),
-    surfaceBright = Color(0xFFF4F0E5),
-    surfaceDim = Color(0xFFDCD5C4),
-    surfaceContainerLowest = Color(0xFFFBF8F0),
-    surfaceContainerLow = Color(0xFFF0EBDE),
-    surfaceContainer = Color(0xFFEBE5D6),
-    surfaceContainerHigh = Color(0xFFE5DECD),
-    surfaceContainerHighest = Color(0xFFDFD7C4),
-    outline = Color(0xFF85735C),
+    surfaceContainerLowest = Color(0xFFFAF7ED),
+    surfaceContainerLow = Color(0xFFF6F1E3),
+    surfaceContainer = Color(0xFFF1EBDC),
+    surfaceContainerHigh = Color(0xFFEEE8D8),
+    surfaceContainerHighest = Color(0xFFE1D2B4),
+    outline = Color(0xFFB4A688),
     outlineVariant = Color(0xFFD6CCB7),
+    inverseSurface = Color(0xFF403428),
+    inverseOnSurface = Color(0xFFFAF7ED),
+    inversePrimary = Color(0xFFE1D2B4),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFF4F0E5),
+    surfaceDim = Color(0xFFE1D2B4),
     error = Color(0xFFB04428),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD2),
-    onErrorContainer = Color(0xFF8A2B13),
+    onError = Color(0xFFFAF7ED),
+    errorContainer = Color(0xFFF0D9CE),
+    onErrorContainer = Color(0xFF5C1F0E),
 )
 
-// The Material 3 Expressive corner scale: rounder containers, pill controls.
+// Expressive shape scale (material3 1.9.0): only the five classic slots are
+// settable — the public Shapes constructor takes extraSmall/small/medium/
+// large/extraLarge; largeIncreased/extraLargeIncreased/extraExtraLarge exist
+// only as internal defaults (20/32/48dp). The scale is stepped evenly up to
+// the expressive 28dp extraLarge, so cards (large) and sheets (extraLarge)
+// read as one family. Only corners change; sizes and padding stay put.
+
+/**
+ * The floating-pill palette (Twine's ReaderActionPill, Hadi 2026-11-29): the
+ * pills always read dark — like Twine's reader panel, which forces its dark
+ * scheme around the bar — in every theme, including Dark (where
+ * `inverseSurface` is light) and Dynamic (where the wallpaper could tint any
+ * role). It is built from our own Dark scheme roles, never raw hex and never
+ * Twine's colours: the container is a step above the near-black background,
+ * the inactive inner pill one step above that, the active inner pill the dark
+ * scheme's `primaryContainer`. Content pairs are the matching dark-scheme
+ * on-* roles, so contrast stays >= 4.5:1 by construction (same pairs as the
+ * Dark scheme itself). The pills deliberately do NOT follow the wallpaper in
+ * Dynamic mode: they are fixed chrome, like Twine's dark panel.
+ */
+@Immutable
+data class PillColors(
+    val container: Color,
+    val content: Color,
+    val contentVariant: Color,
+    val innerInactive: Color,
+    val innerActive: Color,
+    val innerActiveContent: Color,
+    val border: Color,
+    /** The saved-heart red — the dark scheme's error, light enough to read on the dark container (the light scheme's error is too dark on it). */
+    val error: Color,
+)
+
+val LocalPillColors = staticCompositionLocalOf {
+    PillColors(
+        container = DarkColors.surfaceContainerHigh,
+        content = DarkColors.onSurface,
+        contentVariant = DarkColors.onSurfaceVariant,
+        innerInactive = DarkColors.surfaceContainerHighest,
+        innerActive = DarkColors.primaryContainer,
+        innerActiveContent = DarkColors.onPrimaryContainer,
+        border = DarkColors.outlineVariant,
+        error = DarkColors.error,
+    )
+}
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** How poem text is rendered; derived from [AppSettings]. */
@@ -207,7 +259,6 @@ fun fontFamilyFor(font: PoemFont): FontFamily = FontFamily(
     ),
 )
 
-// Headlines and titles take the emphasized (bold) weight, so page titles carry the hierarchy.
 private fun Typography.withFont(font: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = font),
     displayMedium = displayMedium.copy(fontFamily = font),
@@ -225,16 +276,22 @@ private fun Typography.withFont(font: FontFamily) = Typography(
     labelMedium = labelMedium.copy(fontFamily = font),
     labelSmall = labelSmall.copy(fontFamily = font),
 )
+// Note: the *Emphasized styles are internal in material3 1.9.0 (constructor
+// and accessors), so they cannot be re-fonted here or read anywhere —
+// FontWeight.Bold stays the emphasis mechanism (plan §2.5 fallback).
 
 @Composable
 fun GanjoorakTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = when (settings.theme) {
-        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.System, ThemeMode.Dynamic -> isSystemInDarkTheme()
         ThemeMode.Dark -> true
         ThemeMode.Light, ThemeMode.Paper -> false
     }
     val colors: ColorScheme = when {
         settings.theme == ThemeMode.Paper -> PaperColors
+        // Dynamic: wallpaper scheme on Android 12+; older Android and
+        // desktop return null and fall back to the monochrome scheme.
+        settings.theme == ThemeMode.Dynamic -> dynamicColorScheme(dark) ?: if (dark) DarkColors else LightColors
         dark -> DarkColors
         else -> LightColors
     }
@@ -262,3 +319,15 @@ fun GanjoorakTheme(settings: AppSettings, content: @Composable () -> Unit) {
 /** Keeps status/navigation bar icons legible against the app background. */
 @Composable
 expect fun SystemBarsEffect(lightBackground: Boolean)
+
+/**
+ * Material You dynamic colour from the phone wallpaper (ThemeMode.Dynamic).
+ * Android 12+ returns the platform dynamic scheme (light/dark following the
+ * system); older Android and desktop return null, and the caller falls back
+ * to the monochrome Light/Dark scheme. The scheme drives ALL roles, so the
+ * tiny nav follows it automatically. Note: a wallpaper can be any hue —
+ * including greenish ones. That is the point of this mode: it is the user's
+ * explicit choice, not the app default.
+ */
+@Composable
+expect fun dynamicColorScheme(dark: Boolean): ColorScheme?

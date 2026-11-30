@@ -22,7 +22,7 @@ import net.ganjoorak.app.platform.httpEngine
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.resources.Res
 
-const val APP_VERSION = "1.0.0"
+const val APP_VERSION = "1.0.1"
 
 /** Hand-wired app singletons; small enough not to need a DI framework. */
 class AppGraph {
@@ -66,6 +66,16 @@ class AppGraph {
         scope = scope,
     )
     val player by lazy { PlayerController(createAudioPlayer(), repository, scope) }
+
+    /** In-app auto-update from GitHub releases (see ui.update.UpdateManager). */
+    val updater by lazy {
+        net.ganjoorak.app.ui.update.UpdateManager(
+            http = http,
+            settings = settings,
+            platform = net.ganjoorak.app.ui.update.createUpdatePlatform(http),
+            scope = scope,
+        )
+    }
 
     companion object {
         /**

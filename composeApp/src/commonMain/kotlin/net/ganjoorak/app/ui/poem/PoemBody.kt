@@ -244,18 +244,17 @@ private fun VerseText(
         style = style.copy(
             color = when {
                 active -> colors.onPrimaryContainer
-                selected -> colors.onTertiaryContainer
-                dimmed -> style.color.copy(alpha = 0.55f)
+                dimmed -> colors.onSurfaceVariant
                 else -> style.color
             },
         ),
         textAlign = align,
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.medium)
             .then(
                 when {
-                    selected -> Modifier.background(colors.tertiaryContainer)
-                    active -> Modifier.background(colors.primaryContainer.copy(alpha = 0.6f))
+                    selected -> Modifier.background(colors.secondaryContainer)
+                    active -> Modifier.background(colors.primaryContainer)
                     else -> Modifier
                 },
             )

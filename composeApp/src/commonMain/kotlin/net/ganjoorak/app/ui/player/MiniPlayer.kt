@@ -1,48 +1,29 @@
 package net.ganjoorak.app.ui.player
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -53,177 +34,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import net.ganjoorak.app.AppGraph
-import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.Recitation
-import net.ganjoorak.app.player.PlayerController
-import net.ganjoorak.app.player.PlayerState
-import net.ganjoorak.app.platform.usesSideNavigation
-import net.ganjoorak.app.ui.components.playButtonShape
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
-/** Whether the mini-player's recitation list is open. Hoisted so the poem play button can open it on long-press. */
+/** Whether the expanded player (transport + recitation list) is open. Hoisted so the poem play button can open it on long-press, and the chip can open it on tap. */
 class RecitationListHost {
     var open by mutableStateOf(false)
 }
 
 val LocalRecitationListHost = staticCompositionLocalOf { RecitationListHost() }
-
-/** Compact now-playing pill, matching the website reading bar. Media controls stay LTR. */
-@Composable
-fun MiniPlayer(player: PlayerController, onOpenPoem: (PoemRef) -> Unit, modifier: Modifier = Modifier) {
-    val state by player.state.collectAsState()
-    val listHost = LocalRecitationListHost.current
-    if (!state.isActive) listHost.open = false
-
-    AnimatedVisibility(
-        visible = state.isActive,
-        modifier = modifier.fillMaxWidth(),
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 8.dp,
-                    bottom = if (usesSideNavigation) 16.dp else 8.dp,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val expanded = listHost.open && state.recitations.isNotEmpty()
-            Surface(
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                shape = if (expanded) MaterialTheme.shapes.extraLarge else RoundedCornerShape(percent = 50),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = 6.dp,
-            ) {
-                Column {
-                    AnimatedVisibility(visible = expanded) {
-                        RecitationQueue(
-                            recitations = state.recitations,
-                            currentId = state.recitation?.id,
-                            isPlaying = state.isPlaying,
-                            onSelect = {
-                                player.playRecitation(it)
-                                listHost.open = false
-                            },
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        PlayerBar(
-                            player = player,
-                            state = state,
-                            listOpen = listHost.open,
-                            onToggleList = { listHost.open = !listHost.open },
-                            onOpenPoem = onOpenPoem,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerBar(
-    player: PlayerController,
-    state: PlayerState,
-    listOpen: Boolean,
-    onToggleList: () -> Unit,
-    onOpenPoem: (PoemRef) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val settingsStore = AppGraph.instance.settings
-    val settings by settingsStore.settings.collectAsState()
-    val followVerses = settings.autoScrollWithAudio
-    val compact = !usesSideNavigation
-    val iconSize = if (compact) 36.dp else 40.dp
-    val playSize = if (compact) 40.dp else 44.dp
-
-    Row(
-        Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        IconButton(
-            onClick = player::playPrevious,
-            enabled = state.hasPreviousRecitation,
-            modifier = Modifier.size(iconSize),
-        ) {
-            Icon(Icons.Filled.SkipPrevious, contentDescription = "خوانش قبلی")
-        }
-        FilledIconButton(
-            onClick = player::toggle,
-            modifier = Modifier.size(playSize),
-            shape = playButtonShape(state.isPlaying),
-        ) {
-            if (state.isBuffering && state.isPlaying) {
-                CircularProgressIndicator(
-                    strokeWidth = 2.dp,
-                    color = colors.onPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-            } else {
-                Icon(
-                    if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (state.isPlaying) "توقف" else "پخش",
-                )
-            }
-        }
-        IconButton(
-            onClick = player::playNext,
-            enabled = state.hasNextRecitation,
-            modifier = Modifier.size(iconSize),
-        ) {
-            Icon(Icons.Filled.SkipNext, contentDescription = "خوانش بعدی")
-        }
-        val eye = @Composable {
-            Icon(
-                if (followVerses) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                contentDescription = if (followVerses) "خاموش کردن دنبال کردن بیت‌ها" else "دنبال کردن بیت‌ها هنگام خوانش",
-            )
-        }
-        if (followVerses) {
-            FilledTonalIconButton(
-                onClick = { settingsStore.update { it.copy(autoScrollWithAudio = false) } },
-                modifier = Modifier.size(iconSize),
-            ) { eye() }
-        } else {
-            IconButton(
-                onClick = { settingsStore.update { it.copy(autoScrollWithAudio = true) } },
-                modifier = Modifier.size(iconSize),
-            ) { eye() }
-        }
-        SeekSlider(
-            positionMs = state.positionMs,
-            durationMs = state.durationMs,
-            onSeek = player::seekTo,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-        )
-        Text(
-            "${formatClock(state.positionMs)} / ${formatClock(state.durationMs)}",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = if (compact) 11.sp else 12.sp, letterSpacing = 0.01.sp),
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .clickable(enabled = state.poemRef != null) { state.poemRef?.let(onOpenPoem) }
-                .padding(horizontal = 4.dp),
-        )
-        val listButton = @Composable {
-            Icon(Icons.Filled.FormatListBulleted, contentDescription = if (listOpen) "بستن فهرست خوانش‌ها" else "خوانش‌ها")
-        }
-        if (listOpen) {
-            FilledTonalIconButton(onClick = onToggleList, modifier = Modifier.size(iconSize)) { listButton() }
-        } else {
-            IconButton(onClick = onToggleList, modifier = Modifier.size(iconSize)) { listButton() }
-        }
-    }
-}
 
 /** Native Material 3 Slider. Lives in the LTR media-controls row, so it stays LTR in RTL chrome. Internal: reused by the desktop wide bar. */
 @Composable
@@ -232,7 +52,10 @@ internal fun SeekSlider(
     durationMs: Long,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** True in the dark pills (unified bar, mini-player): the thumb and the played track go light, or the scheme's dark primary would vanish on the dark container. Desktop passes false and keeps the scheme defaults. */
+    onDarkPill: Boolean = false,
 ) {
+    val pill = LocalPillColors.current
     var dragging by remember { mutableStateOf<Float?>(null) }
     val fraction = dragging
         ?: if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -245,6 +68,15 @@ internal fun SeekSlider(
         },
         onValueChangeFinished = { dragging = null },
         enabled = durationMs > 0,
+        colors = if (onDarkPill) {
+            SliderDefaults.colors(
+                thumbColor = pill.content,
+                activeTrackColor = pill.content,
+                inactiveTrackColor = pill.contentVariant.copy(alpha = 0.35f),
+            )
+        } else {
+            SliderDefaults.colors()
+        },
         modifier = modifier,
     )
 }
@@ -256,7 +88,10 @@ internal fun RecitationQueue(
     currentId: Int?,
     isPlaying: Boolean,
     onSelect: (Recitation) -> Unit,
+    /** True in the dark pills (unified bar, mini-player): rows go transparent / inner-active instead of the scheme's light surface / secondaryContainer, which would read as white slabs on the dark container. Desktop passes false and keeps the scheme defaults. */
+    onDarkPill: Boolean = false,
 ) {
+    val pill = LocalPillColors.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(
             Modifier
@@ -274,7 +109,7 @@ internal fun RecitationQueue(
                 Text(
                     recitations.size.toPersianDigits(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (onDarkPill) pill.contentVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             recitations.forEach { recitation ->
@@ -284,7 +119,13 @@ internal fun RecitationQueue(
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.medium)
                         .clickable { onSelect(recitation) }
-                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .background(
+                            if (onDarkPill) {
+                                if (selected) pill.innerActive else Color.Transparent
+                            } else {
+                                if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+                            },
+                        )
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -300,7 +141,7 @@ internal fun RecitationQueue(
                             Text(
                                 recitation.title,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (onDarkPill) pill.contentVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -311,7 +152,7 @@ internal fun RecitationQueue(
                             Icons.Filled.Pause,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = if (onDarkPill) pill.innerActiveContent else MaterialTheme.colorScheme.primary,
                         )
                     }
                 }

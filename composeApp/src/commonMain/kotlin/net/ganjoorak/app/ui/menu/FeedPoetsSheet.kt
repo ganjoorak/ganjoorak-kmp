@@ -18,6 +18,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +37,7 @@ import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.data.PoetGroup
 import net.ganjoorak.app.data.local.FollowedPoet
 import net.ganjoorak.app.ui.components.ErrorBox
+import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -66,7 +69,7 @@ fun FeedPoetsSheet(onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = save, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    AdaptiveSheet(onDismissRequest = save) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +62,6 @@ import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.AppPageBar
-import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.AppPageHeader
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -141,9 +139,7 @@ fun ExploreScreen(onBack: (() -> Unit)? = null, onOpenPoem: (PoemRef) -> Unit, o
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val search = LocalAppActions.current.openSearch
         AppPageBar("کاوش", scrolled, onBack) {
-            IconButton(onClick = search) { Icon(Icons.Filled.Search, contentDescription = "جست‌وجو") }
             IconButton(onClick = {
                 cards.clear()
                 generation++
@@ -200,13 +196,13 @@ private fun BoxScope.Badge(content: @Composable () -> Unit) {
             .align(Alignment.TopEnd)
             .padding(8.dp)
             .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
+            .background(MaterialTheme.colorScheme.inverseSurface)
             .padding(horizontal = 7.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.surface,
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.inverseOnSurface,
         ) { content() }
     }
 }
@@ -280,11 +276,11 @@ private fun PoetCard(poet: Poet, caption: String, tall: Boolean, onClick: () -> 
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.scrim)))
                 .padding(horizontal = 10.dp, vertical = 10.dp),
         ) {
             Text(poet.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), maxLines = 1)
+            Text(caption, style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
         }
     }
 }

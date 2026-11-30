@@ -1,12 +1,9 @@
 package net.ganjoorak.app
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,22 +30,28 @@ import coil3.request.crossfade
 import net.ganjoorak.app.data.DailyPoemPicker
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.currentTimeMillis
+import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.platform.refreshDailyPoemWidget
 import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
+import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.AppActions
 import net.ganjoorak.app.ui.components.LocalAppActions
+import net.ganjoorak.app.ui.components.WindowSizeClassProvider
 import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
 import net.ganjoorak.app.ui.menu.AppLayoutChrome
 import net.ganjoorak.app.ui.menu.AppMenu
+import net.ganjoorak.app.ui.menu.BottomBarHideState
 import net.ganjoorak.app.ui.menu.FeedPoetsSheet
+import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.menu.MenuTarget
+import net.ganjoorak.app.ui.menu.persistentBottomReserve
+import net.ganjoorak.app.ui.menu.rememberBottomBarScrollBehavior
 import net.ganjoorak.app.ui.navigation.PredictiveBackTransitions
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
-import net.ganjoorak.app.ui.player.MiniPlayer
 import net.ganjoorak.app.ui.player.RecitationListHost
 import net.ganjoorak.app.ui.poem.LocalPoemChromeHost
 import net.ganjoorak.app.ui.poem.PoemChromeHost
@@ -63,6 +67,8 @@ import net.ganjoorak.app.ui.search.SearchScreen
 import net.ganjoorak.app.ui.settings.SettingsScreen
 import net.ganjoorak.app.ui.stories.StoryViewer
 import net.ganjoorak.app.ui.theme.GanjoorakTheme
+import net.ganjoorak.app.ui.update.UpdateSheetContent
+import net.ganjoorak.app.ui.update.showPrompt
 
 /** Root composable shared by every platform. */
 @Composable
@@ -77,16 +83,20 @@ fun App() {
     }
     GanjoorakTheme(settings) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            AppShell()
+            WindowSizeClassProvider {
+                AppShell()
+            }
         }
     }
 }
 
 /**
- * Shared shell: the back stack, mini-player, and (on the phone) the v0.1.2
- * menu sheet opened from the bottom chip. Persistent chrome is provided by
- * [AppLayoutChrome], which is a phone column on Android and the desktop rail
- * overlay in desktopMain.
+ * Shared shell: the back stack and the overflow menu sheet (opened from the
+ * menu button of the bottom pill). On phone the single floating pill
+ * ([net.ganjoorak.app.ui.menu.AppPill]) is the whole bottom chrome and the
+ * menu sheet holds every destination. Persistent chrome is provided by
+ * [AppLayoutChrome], which is the phone shell on Android and the desktop
+ * rail overlay in desktopMain.
  */
 @Composable
 private fun AppShell() {
@@ -99,6 +109,27 @@ private fun AppShell() {
     val settings by graph.settings.settings.collectAsState()
     val poemChromeHost = remember { PoemChromeHost() }
     val recitationListHost = remember { RecitationListHost() }
+
+    // Hide-on-scroll for the phone bottom stack (Twine's bottom bar, Hadi
+    // 2026-11-29): the stack slides down on scroll down and returns on
+    // scroll up, with Twine's fling-decay + snap settle. While a recitation
+    // is playing the pill never hides (Twine's `canScroll` gate), so the
+    // player stays reachable — and the moment playback starts the pill
+    // animates back to fully shown, exactly like Twine's `LaunchedEffect`
+    // on `hasActiveTrack`. The feed is a pager: paging forward is a scroll
+    // down, which would hide the pill for good, so it never hides there; it
+    // also comes back whenever the route changes.
+    val playerState by graph.player.state.collectAsState()
+    val onFeed by rememberUpdatedState(current is FeedRoute)
+    val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive && !onFeed })
+    val bottomBarHideState = remember(bottomBarBehavior) { BottomBarHideState(bottomBarBehavior) }
+    LaunchedEffect(playerState.isActive, current) {
+        if (bottomBarBehavior.state.heightOffset != 0f) {
+            animate(initialValue = bottomBarBehavior.state.heightOffset, targetValue = 0f) { value, _ ->
+                bottomBarBehavior.state.heightOffset = value
+            }
+        }
+    }
 
     // A widget / notification tap opens its poem, whether the app was cold or already running.
     val pendingPoem by PendingDeepLink.poemRef.collectAsState()
@@ -123,6 +154,11 @@ private fun AppShell() {
         refreshDailyPoemWidget()
     }
 
+    // In-app auto-update from GitHub releases (Hadi 2026-11-29): at most once
+    // a day, quiet unless a newer version is available.
+    val updateState by graph.updater.state.collectAsState()
+    LaunchedEffect(Unit) { graph.updater.check() }
+
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val goTo: (AppRoute) -> Unit = { route -> backStack.switchTo(route) }
     val openSearch = { backStack.open(SearchRoute, singleTop = true) }
@@ -135,6 +171,7 @@ private fun AppShell() {
             MenuTarget.Favorites -> if (current !is SavedRoute && current !is FollowingRoute) goTo(SavedRoute)
             MenuTarget.Profile -> goTo(ProfileRoute)
             MenuTarget.Settings -> goTo(SettingsRoute)
+            MenuTarget.OfflineDownloads -> backStack.open(OfflineDownloadsRoute, singleTop = true)
         }
     }
     val actions = AppActions(
@@ -147,7 +184,10 @@ private fun AppShell() {
         LocalAppActions provides actions,
         LocalPoemChromeHost provides poemChromeHost,
         LocalRecitationListHost provides recitationListHost,
-        LocalPersistentNavPadding provides PaddingValues(0.dp),
+        LocalBottomBarHideState provides bottomBarHideState,
+        LocalPersistentNavPadding provides PaddingValues(
+            bottom = if (usesSideNavigation) 0.dp else persistentBottomReserve(),
+        ),
     ) {
         AppLayoutChrome(
             current = current?.menuTarget(),
@@ -155,18 +195,12 @@ private fun AppShell() {
             hasUnseenStories = storyState.hasUnseen,
             onSelect = selectMenu,
             onOpenSearch = openSearch,
+            onOpenPoem = { backStack.open(it.route()) },
             navContent = { AppNavDisplay(backStack, onEditFollowing = { pickingPoets = true }) },
-            miniPlayer = {
-                MiniPlayer(
-                    graph.player,
-                    onOpenPoem = { backStack.open(it.route()) },
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                )
-            },
         )
 
         if (menuOpen) {
-            ModalBottomSheet(
+            AdaptiveSheet(
                 onDismissRequest = { menuOpen = false },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
@@ -184,6 +218,12 @@ private fun AppShell() {
                         storyViewer = storyState.people to index
                     },
                 )
+            }
+        }
+
+        if (updateState.showPrompt) {
+            AdaptiveSheet(onDismissRequest = { graph.updater.dismiss() }) {
+                UpdateSheetContent(state = updateState, manager = graph.updater)
             }
         }
 

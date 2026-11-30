@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.data.account.StoryPerson
+import net.ganjoorak.app.ui.theme.MotionTokens
 import net.ganjoorak.app.util.toPersianDigits
 
 /** What every screen can ask of the shell: search and, when present, the stories viewer. */
@@ -71,8 +71,8 @@ fun FloatingIconButton(
     active: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    val container by animateColorAsState(if (active) colors.primary else colors.surfaceContainerHigh)
-    val content by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant)
+    val container by animateColorAsState(if (active) colors.primary else colors.surfaceContainerHigh, MotionTokens.fast())
+    val content by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant, MotionTokens.fast())
     Surface(
         onClick = onClick,
         modifier = modifier.size(48.dp),
@@ -131,8 +131,8 @@ private fun <T> ToggleGroup(
     ) {
         options.forEach { option ->
             val active = option == selected
-            val background by animateColorAsState(if (active) colors.primary else Color.Transparent)
-            val content by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant)
+            val background by animateColorAsState(if (active) colors.primary else Color.Transparent, MotionTokens.fast())
+            val content by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant, MotionTokens.fast())
             Row(
                 Modifier
                     .height(36.dp)
@@ -153,7 +153,7 @@ private fun <T> ToggleGroup(
     }
 }
 
-/** A filter chip; the active one takes the secondary container. */
+/** A filter chip; the active one is filled with the primary colour and shows a check. */
 @Composable
 fun TopicChip(
     label: String,
@@ -163,9 +163,9 @@ fun TopicChip(
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background by animateColorAsState(if (active) colors.secondaryContainer else Color.Transparent)
-    val content by animateColorAsState(if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
-    val border by animateColorAsState(if (active) colors.secondaryContainer else colors.outlineVariant)
+    val background by animateColorAsState(if (active) colors.primary else Color.Transparent, MotionTokens.fast())
+    val content by animateColorAsState(if (active) colors.onPrimary else colors.onSurfaceVariant, MotionTokens.fast())
+    val border by animateColorAsState(if (active) colors.primary else colors.outlineVariant, MotionTokens.fast())
     Row(
         modifier
             .height(36.dp)
@@ -262,7 +262,7 @@ fun TonalIcon(
 /** Play buttons are round while paused and settle into a rounded square while playing. */
 @Composable
 fun playButtonShape(playing: Boolean): Shape {
-    val percent by animateFloatAsState(if (playing) 30f else 50f, spring(dampingRatio = 0.6f, stiffness = 800f))
+    val percent by animateFloatAsState(if (playing) 30f else 50f, MotionTokens.fast())
     return RoundedCornerShape(CornerSize(percent))
 }
 

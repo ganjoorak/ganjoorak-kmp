@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.data.PoetSource
+import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.components.AppPageBar
 import net.ganjoorak.app.ui.components.AppPageHeader
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -218,7 +219,7 @@ private fun Results(state: SearchState, onLoadMore: () -> Unit, onOpen: (SearchH
             .collect { last -> if (last >= state.hits.size - 4) onLoadMore() }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 840.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 840.dp), contentPadding = PaddingValues(bottom = 24.dp + LocalPersistentNavPadding.current.calculateBottomPadding())) {
             state.total?.takeIf { it > 0 && state.mode == SearchMode.Text }?.let { total ->
                 item(key = "total") {
                     Text(

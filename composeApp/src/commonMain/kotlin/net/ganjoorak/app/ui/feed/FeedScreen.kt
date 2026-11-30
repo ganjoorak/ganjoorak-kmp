@@ -3,8 +3,6 @@ package net.ganjoorak.app.ui.feed
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -70,6 +68,7 @@ import net.ganjoorak.app.ui.poem.poemBlocks
 import net.ganjoorak.app.ui.poem.sideBySide
 import net.ganjoorak.app.ui.share.ShareSheet
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
+import net.ganjoorak.app.ui.theme.MotionTokens
 
 /**
  * The home feed, as on the site: one poem per page, swipe up for the next. Above each title sit the
@@ -115,7 +114,9 @@ fun FeedScreen(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        // The mode switch sits centred at the top; the menu sheet opens from
+        // the menu chip in the poem pill again (as before Phase A).
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
             eyebrow()
         }
         val modes = FeedMode.entries
@@ -137,15 +138,15 @@ fun FeedScreen(
                     val from = initialState.source.mode.ordinal
                     val to = targetState.source.mode.ordinal
                     if (to > from) {
-                        (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
-                            slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it }) togetherWith
-                            (fadeOut(tween(300, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { it })
+                        (fadeIn(MotionTokens.fast()) +
+                            slideInHorizontally(MotionTokens.fast()) { -it }) togetherWith
+                            (fadeOut(MotionTokens.fast()) +
+                                slideOutHorizontally(MotionTokens.fast()) { it })
                     } else {
-                        (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
-                            slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { it }) togetherWith
-                            (fadeOut(tween(300, easing = FastOutSlowInEasing)) +
-                                slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -it })
+                        (fadeIn(MotionTokens.fast()) +
+                            slideInHorizontally(MotionTokens.fast()) { it }) togetherWith
+                            (fadeOut(MotionTokens.fast()) +
+                                slideOutHorizontally(MotionTokens.fast()) { -it })
                     }
                 },
             ) { pane ->

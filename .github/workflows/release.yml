@@ -35,6 +35,9 @@ jobs:
       contents: write
       actions: read
     steps:
+      # The version metadata below is read from the gradle literals; this job
+      # otherwise only downloads artifacts, so the repo must be checked out.
+      - uses: actions/checkout@v4
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -49,6 +52,26 @@ jobs:
           test -n "$(find assets -name '*.deb')"
           test -n "$(find assets -name '*.AppImage')"
           test -n "$(find assets -name '*.msi')"
+      # The in-app updater (UpdateManager) reads this file from the latest
+      # release to compare versionCode with the installed app: the GitHub
+      # release API itself carries no versionCode. Values come from the
+      # gradle literals, which are also what the APK was built with.
+      - name: Write update metadata
+        run: |
+          set -euo pipefail
+          version_code=$(grep -oP 'versionCode = \K[0-9]+' androidApp/build.gradle.kts)
+          version_name=$(grep -oP 'versionName = "\K[^"]+' androidApp/build.gradle.kts)
+          apk_size=$(stat -c%s assets/androidApp-release.apk)
+          cat > assets/update.json <<EOF
+          {
+            "versionCode": $version_code,
+            "versionName": "$version_name",
+            "tag": "${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}",
+            "apk": "androidApp-release.apk",
+            "apkSize": $apk_size
+          }
+          EOF
+          cat assets/update.json
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
