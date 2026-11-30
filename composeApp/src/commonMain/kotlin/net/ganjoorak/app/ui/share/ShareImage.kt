@@ -6,9 +6,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PointMode
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,55 +22,29 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-import kotlin.random.Random
 
-/** Share-card templates. [glow] lights the centre, [ornament] draws the frame, star and dividers. */
+/** Image templates from the website's share dialog. */
 enum class ShareTheme(
     val label: String,
     val background: Color,
-    val glow: Color,
-    val vignette: Color,
+    val accent: Color,
     val title: Color,
     val text: Color,
     val muted: Color,
-    val ornament: Color,
-    val grain: Color,
+    val border: Color,
+    val brand: Color,
 ) {
     Night(
-        "شب",
-        background = Color(0xFF121212),
-        glow = Color(0xFF2A2A2A),
-        vignette = Color(0xFF050505),
-        title = Color(0xFFF2F2F2),
-        text = Color(0xFFEDEDED),
-        muted = Color(0x99FFFFFF),
-        ornament = Color(0x47FFFFFF),
-        grain = Color(0x0DFFFFFF),
+        "شب", Color(0xFF111111), Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.92f),
+        Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.62f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.52f),
     ),
     Paper(
-        "کاغذ",
-        background = Color(0xFFF1E4CB),
-        glow = Color(0xFFFAF2E2),
-        vignette = Color(0xFFDCC7A0),
-        title = Color(0xFF3B2716),
-        text = Color(0xFF3F2C1C),
-        muted = Color(0xB03B2716),
-        ornament = Color(0x80785A32),
-        grain = Color(0x14583A1C),
+        "کاغذ", Color(0xFFF4EAD7), Color(0x1F734E26), Color(0xFF3D2B1F),
+        Color(0xFF493527), Color(0xAD3D2B1F), Color(0x2E3D2B1F), Color(0x8A3D2B1F),
     ),
     Ink(
-        "مرکب",
-        background = Color(0xFFF6F5F1),
-        glow = Color(0xFFFFFFFF),
-        vignette = Color(0xFFE4E2DC),
-        title = Color(0xFF15171A),
-        text = Color(0xFF1C1E22),
-        muted = Color(0xA015171A),
-        ornament = Color(0x5215171A),
-        grain = Color(0x0F15171A),
+        "مرکب", Color(0xFFF7F7F4), Color(0x1414181C), Color(0xFF17191D),
+        Color(0xFF202329), Color(0x9E17191D), Color(0x2917191D), Color(0x8017191D),
     ),
 }
 
@@ -81,20 +52,15 @@ enum class ShareLayout(val label: String) { Single("تک‌ستون"), Couplet("
 
 const val SHARE_IMAGE_WIDTH = 1080
 const val SHARE_IMAGE_HEIGHT = 1350
-private const val SIDE_MARGIN = 130f
-private const val COUPLET_MARGIN = 88f
-private const val TEXT_TOP = 300f
-private const val TEXT_BOTTOM = SHARE_IMAGE_HEIGHT - 300f
+private const val SIDE_MARGIN = 105f
+private const val TEXT_TOP = 340f
+private const val TEXT_BOTTOM = SHARE_IMAGE_HEIGHT - 185f
 
 /** A measurer at 1px = 1sp so the image is laid out in its own pixel space, independent of the screen. */
 fun shareTextMeasurer(resolver: FontFamily.Resolver) =
     TextMeasurer(resolver, Density(1f), LayoutDirection.Rtl)
 
-/**
- * Draws the 1080×1350 share card: a lit, lightly grained ground in a double
- * hairline frame, the poet under a small شمسه, the verses large in the
- * middle over a faint star, and the title and site under an ornamental rule.
- */
+/** Draws the 1080×1350 share card the website produces with canvas. */
 fun renderShareImage(
     measurer: TextMeasurer,
     title: String,
@@ -108,49 +74,42 @@ fun renderShareImage(
     val height = SHARE_IMAGE_HEIGHT.toFloat()
     val bitmap = ImageBitmap(SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Rtl, Canvas(bitmap), Size(width, height)) {
-        drawGround(theme)
-        drawFrame(theme)
-        val centre = Offset(width / 2, (TEXT_TOP + TEXT_BOTTOM) / 2)
-        drawStar(centre, 400f, theme.ornament.copy(alpha = theme.ornament.alpha * 0.22f), Stroke(2f))
-        drawStar(centre, 330f, theme.ornament.copy(alpha = theme.ornament.alpha * 0.14f), Stroke(1.5f))
+        drawRect(theme.background)
+        drawRect(
+            Brush.linearGradient(
+                0f to theme.accent,
+                0.45f to Color.White.copy(alpha = 0.02f),
+                1f to theme.accent,
+                start = Offset.Zero,
+                end = Offset(width, height),
+            ),
+        )
+        drawRect(theme.border, topLeft = Offset(56f, 56f), size = Size(width - 112f, height - 112f), style = Stroke(2f))
 
         val contentWidth = (width - 2 * SIDE_MARGIN).toInt()
-        drawStar(Offset(width / 2, 150f), 18f, theme.ornament, null)
-        val poetLayout = measurer.measure(
-            poet,
-            style(font, 40, theme.title, FontWeight.Bold, lineHeightRatio = 1.3f),
-            maxLines = 1,
+        val titleLayout = measurer.measure(
+            title,
+            style(font, 50, theme.title, FontWeight.Bold, lineHeightRatio = 1.24f),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             constraints = Constraints.fixedWidth(contentWidth),
         )
-        drawText(poetLayout, topLeft = Offset(SIDE_MARGIN, 185f))
+        drawText(titleLayout, topLeft = Offset(SIDE_MARGIN, 105f))
+        val poetLayout = measurer.measure(poet, style(font, 31, theme.muted), maxLines = 1, constraints = Constraints.fixedWidth(contentWidth))
+        drawText(poetLayout, topLeft = Offset(SIDE_MARGIN, 105f + titleLayout.size.height + 14f))
 
         when (layout) {
             ShareLayout.Single -> drawSingleColumn(measurer, lines, theme, font, contentWidth)
-            ShareLayout.Couplet -> drawCouplets(measurer, lines, theme, font, (width - 2 * COUPLET_MARGIN).toInt())
+            ShareLayout.Couplet -> drawCouplets(measurer, lines, theme, font, contentWidth)
         }
 
-        drawRule(Offset(width / 2, height - 238f), theme.ornament)
-        val titleLayout = measurer.measure(
-            title,
-            style(font, 30, theme.muted, lineHeightRatio = 1.3f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            constraints = Constraints.fixedWidth(contentWidth),
-        )
-        drawText(titleLayout, topLeft = Offset(SIDE_MARGIN, height - 210f))
-        val brand = measurer.measure(
-            "ganjoorak.ir",
-            style(FontFamily.Default, 22, theme.muted.copy(alpha = theme.muted.alpha * 0.75f), lineHeightRatio = 1.2f)
-                .copy(letterSpacing = 3.sp, textDirection = TextDirection.Ltr),
-            constraints = Constraints.fixedWidth(contentWidth),
-        )
-        drawText(brand, topLeft = Offset(SIDE_MARGIN, height - 140f))
+        val brand = measurer.measure("ganjoorak.ir", style(font, 26, theme.brand), constraints = Constraints.fixedWidth(contentWidth))
+        drawText(brand, topLeft = Offset(SIDE_MARGIN, height - 150f))
     }
     return bitmap
 }
 
-private fun style(font: FontFamily, size: Int, color: Color, weight: FontWeight = FontWeight.Normal, lineHeightRatio: Float = 1.7f) =
+private fun style(font: FontFamily, size: Int, color: Color, weight: FontWeight = FontWeight.Normal, lineHeightRatio: Float = 1.75f) =
     TextStyle(
         fontFamily = font,
         fontSize = size.sp,
@@ -161,85 +120,28 @@ private fun style(font: FontFamily, size: Int, color: Color, weight: FontWeight 
         textDirection = TextDirection.Rtl,
     )
 
-/** The background: flat colour, a soft light behind the verses, darker edges, and a fixed fine grain. */
-private fun DrawScope.drawGround(theme: ShareTheme) {
-    drawRect(theme.background)
-    val centre = Offset(size.width / 2, size.height * 0.46f)
-    drawRect(Brush.radialGradient(0f to theme.glow, 1f to Color.Transparent, center = centre, radius = size.width * 0.72f))
-    drawRect(
-        Brush.radialGradient(
-            0.55f to Color.Transparent,
-            1f to theme.vignette.copy(alpha = 0.85f),
-            center = Offset(size.width / 2, size.height / 2),
-            radius = size.height * 0.78f,
-        ),
-    )
-    val random = Random(1350)
-    val points = List(14_000) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
-    drawPoints(points, PointMode.Points, theme.grain, strokeWidth = 2f, cap = StrokeCap.Round)
-}
-
-/** Two hairline frames with a small diamond at each corner of the inner one. */
-private fun DrawScope.drawFrame(theme: ShareTheme) {
-    val outer = 44f
-    val inner = 58f
-    drawRect(theme.ornament.copy(alpha = theme.ornament.alpha * 0.6f), Offset(outer, outer), Size(size.width - 2 * outer, size.height - 2 * outer), style = Stroke(1.5f))
-    drawRect(theme.ornament, Offset(inner, inner), Size(size.width - 2 * inner, size.height - 2 * inner), style = Stroke(2f))
-    listOf(
-        Offset(inner, inner),
-        Offset(size.width - inner, inner),
-        Offset(inner, size.height - inner),
-        Offset(size.width - inner, size.height - inner),
-    ).forEach { drawDiamond(it, 9f, theme.ornament) }
-}
-
-private fun DrawScope.drawDiamond(centre: Offset, radius: Float, color: Color) {
-    val path = Path().apply {
-        moveTo(centre.x, centre.y - radius)
-        lineTo(centre.x + radius, centre.y)
-        lineTo(centre.x, centre.y + radius)
-        lineTo(centre.x - radius, centre.y)
-        close()
-    }
-    drawPath(path, color)
-}
-
-/** An eight-pointed star (two overlapping squares, the شمسه / khatam), filled when [stroke] is null. */
-private fun DrawScope.drawStar(centre: Offset, radius: Float, color: Color, stroke: Stroke?) {
-    val innerRadius = radius * 0.7654f
-    val path = Path()
-    for (i in 0 until 16) {
-        val r = if (i % 2 == 0) radius else innerRadius
-        val angle = -PI / 2 + i * PI / 8
-        val point = Offset(centre.x + (r * cos(angle)).toFloat(), centre.y + (r * sin(angle)).toFloat())
-        if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
-    }
-    path.close()
-    if (stroke == null) drawPath(path, color) else drawPath(path, color, style = stroke)
-}
-
-/** — ◆ — : a centred rule broken by a diamond. */
-private fun DrawScope.drawRule(centre: Offset, color: Color) {
-    val half = 90f
-    val gap = 22f
-    drawLine(color, Offset(centre.x - half, centre.y), Offset(centre.x - gap, centre.y), strokeWidth = 2f)
-    drawLine(color, Offset(centre.x + gap, centre.y), Offset(centre.x + half, centre.y), strokeWidth = 2f)
-    drawDiamond(centre, 8f, color)
-}
-
-/** Couplets stacked, each couplet's two مصرع close together and a breath between couplets. */
 private fun DrawScope.drawSingleColumn(measurer: TextMeasurer, lines: List<String>, theme: ShareTheme, font: FontFamily, width: Int) {
     val maxHeight = TEXT_BOTTOM - TEXT_TOP
-    val couplets = lines.chunked(2)
-
-    fun measure(size: Int) = couplets.map { couplet ->
-        measurer.measure(couplet.joinToString("\n"), style(font, size, theme.text, lineHeightRatio = 1.65f), constraints = Constraints.fixedWidth(width))
+    val text = lines.joinToString("\n")
+    var result: TextLayoutResult? = null
+    for (size in 42 downTo 24 step 2) {
+        val candidate = measurer.measure(text, style(font, size, theme.text), constraints = Constraints.fixedWidth(width))
+        result = candidate
+        if (candidate.size.height <= maxHeight) break
     }
-
-    val (blocks, gap) = fit(52, 24, unwrapFloor = 34, gapRatio = 0.9f, maxHeight = maxHeight) { size ->
-        measure(size).map { listOf(Placed(it, SIDE_MARGIN)) }
+    var layout = result ?: return
+    if (layout.size.height > maxHeight) {
+        val lineHeight = 24 * 1.75f
+        layout = measurer.measure(
+            text,
+            style(font, 24, theme.text),
+            maxLines = maxOf(1, (maxHeight / lineHeight).toInt()),
+            overflow = TextOverflow.Ellipsis,
+            constraints = Constraints.fixedWidth(width),
+        )
     }
-    drawStacked(blocks, gap, maxHeight)
+    val top = maxOf(TEXT_TOP, size.height / 2 - layout.size.height / 2)
+    drawText(layout, topLeft = Offset(SIDE_MARGIN, top))
 }
 
 /**
@@ -256,62 +158,39 @@ private fun DrawScope.drawCouplets(measurer: TextMeasurer, lines: List<String>, 
         val base = style(font, size, theme.text, lineHeightRatio = 1.6f)
         val right = measurer.measure(pair[0], base.copy(textAlign = TextAlign.Right), constraints = Constraints.fixedWidth(boxWidth))
         val left = pair.getOrNull(1)?.let { measurer.measure(it, base.copy(textAlign = TextAlign.Left), constraints = Constraints.fixedWidth(boxWidth)) }
-        listOfNotNull(
-            Placed(right, COUPLET_MARGIN + width - boxWidth),
-            left?.let { Placed(it, COUPLET_MARGIN, dy = right.size.height.toFloat()) },
-        )
+        Triple(right, left, right.size.height + (left?.size?.height ?: 0))
     }
 
-    val (chosen, gap) = fit(48, 24, unwrapFloor = 32, gapRatio = 0.75f, maxHeight = maxHeight, measure = ::rows)
-    drawStacked(chosen, gap, maxHeight)
-}
-
-private class Placed(val layout: TextLayoutResult, val x: Float, val dy: Float = 0f) {
-    val bottom: Float get() = dy + layout.size.height
-}
-
-private typealias Rows = List<List<Placed>>
-
-/**
- * The largest size from [largest] down to [smallest] whose rows fit the
- * height, preferring one with every مصرع on a single line as long as that
- * keeps the type at [unwrapFloor] or above; failing both, [smallest].
- */
-private inline fun fit(
-    largest: Int,
-    smallest: Int,
-    unwrapFloor: Int,
-    gapRatio: Float,
-    maxHeight: Float,
-    measure: (Int) -> Rows,
-): Pair<Rows, Float> {
-    var wrapped: Pair<Rows, Float>? = null
-    var last: Pair<Rows, Float>? = null
-    for (size in largest downTo smallest step 2) {
-        val rows = measure(size)
-        val gap = size * gapRatio
-        last = rows to gap
-        val height = rows.sumOf { row -> row.maxOf { it.bottom }.toDouble() }.toFloat() + gap * (rows.size - 1).coerceAtLeast(0)
-        if (height > maxHeight) continue
-        val unwrapped = rows.all { row -> row.all { it.layout.lineCount == it.layout.layoutInput.text.text.count { c -> c == '\n' } + 1 } }
-        if (unwrapped) return rows to gap
-        if (wrapped == null) wrapped = rows to gap
-        if (size <= unwrapFloor) return wrapped
+    // Prefer the largest size with every مصرع on one line; below 32 accept wrapping.
+    var chosen = rows(42)
+    var pairGap = 0f
+    var fallback: Pair<List<Triple<TextLayoutResult, TextLayoutResult?, Int>>, Float>? = null
+    for (size in 42 downTo 24 step 2) {
+        val candidate = rows(size)
+        val gap = size * 0.75f
+        chosen = candidate
+        pairGap = gap
+        if (candidate.sumOf { it.third } + gap * (candidate.size - 1).coerceAtLeast(0) > maxHeight) continue
+        val unwrapped = candidate.all { (right, left) -> right.lineCount == 1 && (left == null || left.lineCount == 1) }
+        if (unwrapped) break
+        if (fallback == null) fallback = candidate to gap
+        if (size <= 32) {
+            chosen = fallback.first
+            pairGap = fallback.second
+            break
+        }
     }
-    return wrapped ?: last ?: (emptyList<List<Placed>>() to 0f)
-}
-
-/** Draws [rows] vertically centred in the text area, dropping rows that would overflow it. */
-private fun DrawScope.drawStacked(rows: Rows, gap: Float, maxHeight: Float) {
     var used = 0f
-    val visible = rows.takeWhile { row ->
-        val rowHeight = row.maxOf { it.bottom }
-        val extra = if (used > 0f) gap else 0f
-        (used + extra + rowHeight <= maxHeight || used == 0f).also { fits -> if (fits) used += extra + rowHeight }
+    val visible = chosen.takeWhile { row ->
+        val extra = if (used > 0f) pairGap else 0f
+        (used + extra + row.third <= maxHeight || used == 0f).also { fits -> if (fits) used += extra + row.third }
     }
-    var y = TEXT_TOP + (maxHeight - used).coerceAtLeast(0f) / 2
-    visible.forEach { row ->
-        row.forEach { drawText(it.layout, topLeft = Offset(it.x, y + it.dy)) }
-        y += row.maxOf { it.bottom } + gap
+    var y = maxOf(TEXT_TOP, size.height / 2 - used / 2)
+    val leftX = (size.width - width) / 2
+    val rightX = leftX + width - boxWidth
+    visible.forEach { (right, left, rowHeight) ->
+        drawText(right, topLeft = Offset(rightX, y))
+        left?.let { drawText(it, topLeft = Offset(leftX, y + right.size.height)) }
+        y += rowHeight + pairGap
     }
 }
