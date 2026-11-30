@@ -31,6 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -67,11 +68,14 @@ val PillBarSlotWidth = PillIconSlotWidth
 /** Twine's PillModeSizeTransform: the spring for a pill growing/shrinking around its content (the selected destination gaining its label). */
 val PillSizeSpringSpec = spring<IntSize>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
 
+/** The round touch target inside a pill slot: a circle, however wide the slot. */
+val PillButtonSize = 44.dp
+
 /**
  * Twine's PillIconButton: a plain icon in a pill row — a 24dp icon in a
- * [minWidth] slot with [verticalPadding] above and below, tinted with the
- * pill's variant content colour (or [tint]). No background of its own; it
- * sits directly on the pill container.
+ * [minWidth] slot, tinted with the pill's variant content colour (or [tint]).
+ * No background of its own; it sits directly on the pill container, and its
+ * press ripple is a [PillButtonSize] circle centred in the slot.
  */
 @Composable
 fun PillIconButton(
@@ -84,27 +88,7 @@ fun PillIconButton(
     modifier: Modifier = Modifier,
 ) {
     val pill = LocalPillColors.current
-    Box(
-        modifier = modifier
-            .padding(vertical = verticalPadding)
-            .layout { measurable, constraints ->
-                val minWidthPx = minWidth.roundToPx().coerceAtLeast(constraints.minWidth)
-                val placeable = measurable.measure(
-                    constraints.copy(
-                        minWidth = minWidthPx,
-                        maxWidth = maxOf(constraints.maxWidth, minWidthPx),
-                    ),
-                )
-                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-            }
-            .clip(PillShape)
-            .semantics {
-                role = Role.Button
-                contentDescription = label
-            }
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center,
-    ) {
+    PillItemButton(onClick, label, minWidth, verticalPadding, modifier) {
         Icon(icon, contentDescription = null, tint = tint ?: pill.contentVariant, modifier = Modifier.size(24.dp))
     }
 }
@@ -112,6 +96,8 @@ fun PillIconButton(
 /**
  * Any content in a pill icon slot — the poet portrait in the poem bar.
  * Same geometry as [PillIconButton], the caller draws the content.
+ * [verticalPadding] is measured from a 24dp icon, as in Twine, so the slot
+ * keeps its height while the circle reaches past the icon.
  */
 @Composable
 fun PillItemButton(
@@ -124,7 +110,7 @@ fun PillItemButton(
 ) {
     Box(
         modifier = modifier
-            .padding(vertical = verticalPadding)
+            .padding(vertical = (verticalPadding - (PillButtonSize - 24.dp) / 2).coerceAtLeast(0.dp))
             .layout { measurable, constraints ->
                 val minWidthPx = minWidth.roundToPx().coerceAtLeast(constraints.minWidth)
                 val placeable = measurable.measure(
@@ -134,15 +120,21 @@ fun PillItemButton(
                     ),
                 )
                 layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
-            }
-            .clip(PillShape)
-            .semantics {
-                role = Role.Button
-                contentDescription = description
-            }
-            .clickable { onClick() },
+            },
         contentAlignment = Alignment.Center,
     ) {
-        content()
+        Box(
+            Modifier
+                .size(PillButtonSize)
+                .clip(CircleShape)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = description
+                }
+                .clickable { onClick() },
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
     }
 }
