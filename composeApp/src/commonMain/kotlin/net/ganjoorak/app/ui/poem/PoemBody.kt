@@ -56,8 +56,8 @@ fun coupletNumbers(blocks: List<PoemBlock>): IntArray {
 }
 
 /**
- * The title section: an optional eyebrow (the feed switch), the poem title, and one quiet line
- * with the poet's name and the book trail. No portrait here: the pill already shows the poet.
+ * The site's title section: an optional eyebrow (the feed switch), the poem title, the poet line
+ * and the book trail.
  */
 @Composable
 fun PoemHeader(
@@ -67,7 +67,6 @@ fun PoemHeader(
     modifier: Modifier = Modifier,
     eyebrow: (@Composable () -> Unit)? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,38 +82,34 @@ fun PoemHeader(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
+        // One muted line: the poet (their portrait is already on the bar) and the book trail.
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
         val poetClick = poem.poetKey?.let { key -> onPoetClick?.let { { it(key) } } }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            HeaderLink(poem.poetName, colors.onSurface, FontWeight.Bold, poetClick)
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                poem.poetName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .then(if (poetClick != null) Modifier.clickable(onClick = poetClick) else Modifier)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
             poem.breadcrumbs.drop(1).forEach { crumb ->
-                Text("·", style = MaterialTheme.typography.labelLarge, color = colors.outline)
-                HeaderLink(
+                Text("›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                Text(
                     crumb.title,
-                    colors.onSurfaceVariant,
-                    FontWeight.Normal,
-                    if (onCategoryClick != null && crumb.id > 0) ({ onCategoryClick(crumb) }) else null,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = muted,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .then(if (onCategoryClick != null && crumb.id > 0) Modifier.clickable { onCategoryClick(crumb) } else Modifier)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                 )
             }
         }
     }
-}
-
-@Composable
-private fun HeaderLink(text: String, color: Color, weight: FontWeight, onClick: (() -> Unit)?) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = weight,
-        color = color,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-    )
 }
 
 /** Adds one lazy item per [PoemBlock]; keys are `"b<index>"`. */
