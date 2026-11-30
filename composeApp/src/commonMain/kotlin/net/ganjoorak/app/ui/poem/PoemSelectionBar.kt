@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -53,7 +52,7 @@ private val SelectionSlotWidth = 44.dp
 /**
  * The contents of the pill while picking مصرع to share, Spotify-lyrics
  * style: close, the count (or «مصرع‌ها را انتخاب کنید»), copy, «در صفحهٔ من»
- * and the primary share. On phone the app pill swaps its action row for this;
+ * (signed out it asks to log in instead of saving) and the primary share. On phone the app pill swaps its action row for this;
  * with the desktop side rail it floats in [PoemSelectionBar].
  */
 @Composable
@@ -83,16 +82,17 @@ fun PoemSelectionRow(selection: PoemSelectionChrome, modifier: Modifier = Modifi
         AnimatedVisibility(visible = hasLines) {
             Row {
                 PillIconButton("کپی", Icons.Outlined.ContentCopy, selection.onCopy, minWidth = SelectionSlotWidth)
-                if (selection.signedIn) {
-                    PillIconButton(
-                        if (selection.saving) "در حال ذخیره…" else "در صفحهٔ من",
-                        Icons.Outlined.FormatQuote,
-                        { if (!selection.saving) selection.onSave() },
-                        minWidth = SelectionSlotWidth,
-                    )
-                } else {
-                    PillIconButton("برای گذاشتن در صفحه وارد شوید", Icons.AutoMirrored.Outlined.Login, selection.onLogin, minWidth = SelectionSlotWidth)
-                }
+                PillIconButton(
+                    if (selection.saving) "در حال ذخیره…" else "در صفحهٔ من",
+                    Icons.Outlined.FormatQuote,
+                    {
+                        when {
+                            !selection.signedIn -> selection.onLogin()
+                            !selection.saving -> selection.onSave()
+                        }
+                    },
+                    minWidth = SelectionSlotWidth,
+                )
             }
         }
         Button(

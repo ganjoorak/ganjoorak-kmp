@@ -35,6 +35,7 @@ data class PoemSelectionChrome(
     val saving: Boolean,
     val onClose: () -> Unit,
     val onSave: () -> Unit,
+    /** The quote button while signed out: ask the user to log in. */
     val onLogin: () -> Unit,
     val onCopy: () -> Unit,
     val onShare: () -> Unit,

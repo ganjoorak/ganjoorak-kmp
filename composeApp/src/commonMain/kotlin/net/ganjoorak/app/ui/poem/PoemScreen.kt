@@ -194,7 +194,12 @@ fun PoemScreen(
                         }
                     }
                 },
-                onLogin = onOpenLogin,
+                onLogin = {
+                    scope.launch {
+                        val result = snackbar.showSnackbar("برای گذاشتن تکه در صفحهٔ خود وارد شوید", actionLabel = "ورود")
+                        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onOpenLogin()
+                    }
+                },
                 onCopy = {
                     val lines = poem.quoteLines().slice(currentSelection.lines.sorted())
                     val text = if (poem.poetName.isNotBlank()) lines.joinToString("\n") + "\n— ${poem.poetName}" else lines.joinToString("\n")
