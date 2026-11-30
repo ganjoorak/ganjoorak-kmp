@@ -1,19 +1,28 @@
 package net.ganjoorak.app.ui.menu
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.data.PoemRef
@@ -26,6 +35,9 @@ import net.ganjoorak.app.ui.player.PlayerSheet
 
 /** Gap between the pill and the bottom edge, above the system gesture bar. */
 val FloatingNavBottomMargin = 12.dp
+
+/** How far above the pill the backdrop starts fading in. */
+private val PillBackdropFade = 28.dp
 
 /** Extra breathing room kept under scrolling content so the last item clears the pill. */
 private val ContentClearance = 8.dp
@@ -71,15 +83,36 @@ fun PhoneAppChrome(
         onDispose { hideState.setChromeHeightPx(0f) }
     }
 
+    var pillHeightPx by remember { mutableIntStateOf(0) }
+    val background = MaterialTheme.colorScheme.background
+
     Box(Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection)) {
         navContent()
+        // Content scrolling under the pill fades into the background instead of meeting its edge.
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(with(LocalDensity.current) { pillHeightPx.toDp() } + PillBackdropFade)
+                .graphicsLayer { translationY = -behavior.state.heightOffset }
+                .background(
+                    Brush.verticalGradient(
+                        0f to background.copy(alpha = 0f),
+                        0.45f to background.copy(alpha = 0.75f),
+                        1f to background.copy(alpha = 0.95f),
+                    ),
+                ),
+        )
         AppPill(
             onOpenMenu = actions.openMenu,
             onOpenPlayer = { listHost.open = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { translationY = -behavior.state.heightOffset }
-                .onSizeChanged { hideState.setChromeHeightPx(it.height.toFloat()) }
+                .onSizeChanged {
+                    pillHeightPx = it.height
+                    hideState.setChromeHeightPx(it.height.toFloat())
+                }
                 .padding(horizontal = 12.dp)
                 .padding(bottom = if (isDesktop) 16.dp else FloatingNavBottomMargin + navBarsBottom),
         )
