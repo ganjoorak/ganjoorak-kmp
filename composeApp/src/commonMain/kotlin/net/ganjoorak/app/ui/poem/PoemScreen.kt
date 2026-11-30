@@ -86,7 +86,7 @@ fun PoemScreen(
     val graph = AppGraph.instance
     val loader = rememberLoader("poem-${ref.key}") { graph.repository.poem(ref) }
     var sharing by remember { mutableStateOf(false) }
-    var shareLines by remember { mutableStateOf<IntRange?>(null) }
+    var shareLines by remember { mutableStateOf<Set<Int>?>(null) }
     var selection by remember(ref) { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
     val state by loader.state.collectAsState()
@@ -114,8 +114,7 @@ fun PoemScreen(
                 onSelectVerse = { verse ->
                     val index = s.value.quoteLineIndex(verse)
                     if (index != null) {
-                        val current = selection
-                        selection = if (current == null) LineSelection(index, index) else current.extendTo(index)
+                        selection = (selection ?: LineSelection()).toggle(index)
                     }
                 },
             )
@@ -162,7 +161,7 @@ fun PoemScreen(
             isSaved = poem != null && saved.any { it.ref == poem.ref },
             isPlaying = poem != null && player.poemRef == poem.ref && player.isPlaying,
             onToggleSave = { poem?.let(graph.library::toggleSaved) },
-            onShare = { shareLines = null; sharing = true },
+            onShare = { selection = LineSelection() },
             onPlay = { poem?.let { p -> if (player.poemRef == p.ref) graph.player.toggle() else graph.player.play(p) } },
             onPlayLongPress = {
                 poem?.let { p ->
@@ -178,13 +177,15 @@ fun PoemScreen(
                 lineCount = currentSelection.count,
                 signedIn = account.isSignedIn,
                 saving = savingQuote,
+                onClose = { selection = null },
                 onSave = {
-                    if (savingQuote) return@PoemSelectionBar
-                    val last = minOf(currentSelection.to, currentSelection.from + MAX_QUOTE_LINES - 1)
+                    val range = currentSelection.range
+                    if (savingQuote || range == null) return@PoemSelectionBar
+                    val last = minOf(range.last, range.first + MAX_QUOTE_LINES - 1)
                     savingQuote = true
                     scope.launch {
                         try {
-                            graph.accounts.api.createQuote(poem.libraryKey(), currentSelection.from, last)
+                            graph.accounts.api.createQuote(poem.libraryKey(), range.first, last)
                             selection = null
                             val message = if (account.user?.isPublic == false) {
                                 "در صفحهٔ شما گذاشته شد. نمایه‌تان خصوصی است؛ فقط خودتان آن را می‌بینید."
@@ -209,14 +210,14 @@ fun PoemScreen(
                 },
                 onLogin = onOpenLogin,
                 onCopy = {
-                    val lines = poem.quoteLines().slice(currentSelection.range)
+                    val lines = poem.quoteLines().slice(currentSelection.lines.sorted())
                     val text = if (poem.poetName.isNotBlank()) lines.joinToString("\n") + "\n— ${poem.poetName}" else lines.joinToString("\n")
                     copyText(text)
                     selection = null
                     scope.launch { snackbar.showSnackbar("کپی شد") }
                 },
                 onShare = {
-                    shareLines = currentSelection.range
+                    shareLines = currentSelection.lines
                     selection = null
                     sharing = true
                 },
@@ -225,7 +226,7 @@ fun PoemScreen(
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = poemChromeBottomSpace()))
     }
-    if (sharing && poem != null) ShareSheet(poem, onDismiss = { sharing = false; shareLines = null }, initialLines = shareLines)
+    if (sharing && poem != null) ShareSheet(poem, onDismiss = { sharing = false; shareLines = null }, lines = shareLines)
 }
 
 @Composable
@@ -275,7 +276,7 @@ private fun PoemReader(
                 sideBySide,
                 activeVerse,
                 onVerseClick = onVerseClick,
-                selectedLines = selection?.range,
+                selectedLines = selection?.lines,
                 onVerseLongClick = onSelectVerse,
             )
             if (poem.previousId != null || poem.nextId != null) item(key = "nav") {

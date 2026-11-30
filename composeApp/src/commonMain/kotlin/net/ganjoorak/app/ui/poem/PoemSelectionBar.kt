@@ -1,97 +1,127 @@
 package net.ganjoorak.app.ui.poem
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FormatQuote
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import net.ganjoorak.app.data.account.MAX_QUOTE_LINES
+import net.ganjoorak.app.ui.components.PillBarHeight
+import net.ganjoorak.app.ui.components.PillBarSlotWidth
+import net.ganjoorak.app.ui.components.PillIconButton
+import net.ganjoorak.app.ui.components.PillShape
+import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
-/** Inclusive 0-based range of selected visible lines. */
-data class LineSelection(val from: Int, val to: Int) {
-    val count: Int get() = to - from + 1
-    val range: IntRange get() = from..to
+/** 0-based quote-line indices picked in the poem viewer. */
+data class LineSelection(val lines: Set<Int> = emptySet()) {
+    val count: Int get() = lines.size
 
-    fun extendTo(index: Int): LineSelection {
-        val start = minOf(from, index)
-        val end = maxOf(to, index)
-        // Keep a contiguous range covering the original span and the new index.
-        return LineSelection(minOf(start, from, index), maxOf(end, to, index))
-    }
+    /** The contiguous span a saved quote covers; quotes are stored as ranges. */
+    val range: IntRange? get() = if (lines.isEmpty()) null else lines.min()..lines.max()
+
+    fun toggle(index: Int): LineSelection = LineSelection(if (index in lines) lines - index else lines + index)
 }
 
 /**
- * Toolbar over a verse selection, matching the website's PoemSelectionMenu:
- * «در صفحهٔ من» (or «برای اشتراک وارد شوید»), copy, and a share card.
+ * The bar while picking مصرع to share, Spotify-lyrics style: the lines are
+ * tapped in the poem itself and this dark pill (the same [PillColors] as the
+ * app pill) carries the count, copy, «در صفحهٔ من» and the primary share.
  */
 @Composable
 fun PoemSelectionBar(
     lineCount: Int,
     signedIn: Boolean,
     saving: Boolean,
+    onClose: () -> Unit,
     onSave: () -> Unit,
     onLogin: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val overLimit = lineCount > MAX_QUOTE_LINES
+    val pill = LocalPillColors.current
+    val hasLines = lineCount > 0
     Surface(
         modifier = modifier.widthIn(max = 520.dp).fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp,
+        shape = PillShape,
+        color = pill.container,
+        contentColor = pill.content,
+        shadowElevation = 16.dp,
+        border = BorderStroke(1.dp, pill.border),
     ) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 2.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (signedIn) {
-                    TextButton(onClick = onSave, enabled = !saving) {
-                        Icon(Icons.Outlined.FormatQuote, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(if (saving) "در حال ذخیره…" else "در صفحهٔ من")
+        Row(
+            Modifier.height(PillBarHeight).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PillIconButton("لغو انتخاب", Icons.Filled.Close, onClose, minWidth = PillBarSlotWidth)
+            AnimatedContent(
+                targetState = lineCount,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                modifier = Modifier.weight(1f),
+                label = "selectionCount",
+            ) { count ->
+                Text(
+                    if (count == 0) "مصرع‌ها را لمس کنید" else "${count.toPersianDigits()} مصرع",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (count == 0) pill.contentVariant else pill.content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            AnimatedVisibility(visible = hasLines) {
+                Row {
+                    PillIconButton("کپی", Icons.Outlined.ContentCopy, onCopy, minWidth = PillBarSlotWidth)
+                    if (signedIn) {
+                        PillIconButton(
+                            if (saving) "در حال ذخیره…" else "در صفحهٔ من",
+                            Icons.Outlined.FormatQuote,
+                            { if (!saving) onSave() },
+                            minWidth = PillBarSlotWidth,
+                        )
+                    } else {
+                        PillIconButton("برای گذاشتن در صفحه وارد شوید", Icons.AutoMirrored.Outlined.Login, onLogin, minWidth = PillBarSlotWidth)
                     }
-                } else {
-                    TextButton(onClick = onLogin) {
-                        Icon(Icons.AutoMirrored.Outlined.Login, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text("برای اشتراک وارد شوید")
-                    }
-                }
-                TextButton(onClick = onCopy) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                    Text("کپی")
-                }
-                TextButton(onClick = onShare) {
-                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                    Text("اشتراک")
                 }
             }
-            if (overLimit && signedIn) {
-                Text(
-                    "در صفحه فقط ${MAX_QUOTE_LINES.toPersianDigits()} مصرع نخست می‌ماند.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-                )
+            Button(
+                onClick = onShare,
+                enabled = hasLines,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = pill.accent,
+                    contentColor = pill.onAccent,
+                    disabledContainerColor = pill.innerInactive,
+                    disabledContentColor = pill.contentVariant,
+                ),
+                modifier = Modifier.height(48.dp),
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("اشتراک", modifier = Modifier.padding(start = 8.dp))
             }
         }
     }

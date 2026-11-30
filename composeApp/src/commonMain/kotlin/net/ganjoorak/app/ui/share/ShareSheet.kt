@@ -82,17 +82,18 @@ private enum class ShareAction { Link, Text, Image }
 
 /**
  * The poem share sheet: a compact preview at the image's true 4:5 ratio, the
- * style choices (template swatches, layout, font) under it, then the verse
- * list; the share actions sit in a bar pinned to the bottom so they are
- * always in reach, however long the poem. Everything it does is unchanged —
- * line selection, theme / font / layout, image export, text copy, link.
+ * style choices (template swatches, layout, font) under it, and the share
+ * actions in a bar pinned to the bottom. [lines] are the مصرع picked in the
+ * poem viewer (Spotify-lyrics style); without them (the feed) the sheet shows
+ * its own verse list to pick from.
  */
 @Composable
-fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null) {
+fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
     val settings by AppGraph.instance.settings.settings.collectAsState()
-    val lines = remember(poem) { poem.quoteLines() }
-    var selected by remember(poem, initialLines) {
-        mutableStateOf(initialLines?.toSet() ?: lines.indices.take(4).toSet())
+    val allLines = remember(poem) { poem.quoteLines() }
+    val showPicker = lines == null
+    var selected by remember(poem, lines) {
+        mutableStateOf(lines ?: allLines.indices.take(4).toSet())
     }
     var theme by remember { mutableStateOf(ShareTheme.Night) }
     var layout by remember { mutableStateOf(ShareLayout.Single) }
@@ -103,7 +104,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
     val families = SHARE_FONTS.associateWith { fontFamilyFor(it) }
     val resolver = LocalFontFamilyResolver.current
     val measurer = remember(resolver) { shareTextMeasurer(resolver) }
-    val selectedLines = selected.sorted().map { lines[it] }
+    val selectedLines = selected.sorted().mapNotNull { allLines.getOrNull(it) }
     val image = remember(selectedLines, theme, layout, families.getValue(font)) {
         if (selectedLines.isEmpty()) null else renderShareImage(measurer, poem.title, poem.poetName, selectedLines, theme, families.getValue(font), layout)
     }
@@ -202,20 +203,20 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
                     }
                 }
             }
-            item(key = "select") {
+            if (showPicker) item(key = "select") {
                 Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${selected.size.toPersianDigits()} مصرع از ${lines.size.toPersianDigits()}",
+                        "${selected.size.toPersianDigits()} مصرع از ${allLines.size.toPersianDigits()}",
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
-                    val all = selected.size == lines.size && lines.isNotEmpty()
-                    TextButton(onClick = { selected = if (all) emptySet() else lines.indices.toSet() }) {
+                    val all = selected.size == allLines.size && allLines.isNotEmpty()
+                    TextButton(onClick = { selected = if (all) emptySet() else allLines.indices.toSet() }) {
                         Text(if (all) "لغو انتخاب همه" else "انتخاب همه")
                     }
                 }
             }
-            itemsIndexed(lines, key = { index, _ -> "l$index" }) { index, line ->
+            if (showPicker) itemsIndexed(allLines, key = { index, _ -> "l$index" }) { index, line ->
                 VerseRow(
                     line = line,
                     selected = index in selected,

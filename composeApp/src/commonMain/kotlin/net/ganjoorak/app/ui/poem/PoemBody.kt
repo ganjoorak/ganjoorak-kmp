@@ -116,7 +116,8 @@ fun LazyListScope.poemBlocks(
     sideBySide: Boolean,
     activeVerse: Int?,
     onVerseClick: ((Verse) -> Unit)?,
-    selectedLines: IntRange? = null,
+    /** Selected quote-line indices while picking lines to share; null when not selecting. */
+    selectedLines: Set<Int>? = null,
     onVerseLongClick: ((Verse) -> Unit)? = null,
 ) {
     itemsIndexed(poem.blocks, key = { index, _ -> "b$index" }) { index, block ->
@@ -143,7 +144,7 @@ fun PoemBlockView(
     sideBySide: Boolean,
     activeVerse: Int?,
     onVerseClick: ((Verse) -> Unit)?,
-    selectedLines: IntRange? = null,
+    selectedLines: Set<Int>? = null,
     onVerseLongClick: ((Verse) -> Unit)? = null,
     isLineSelected: (Verse) -> Boolean = { false },
 ) {
@@ -152,6 +153,7 @@ fun PoemBlockView(
         return
     }
     val style = LocalPoemStyle.current
+    val selecting = selectedLines != null
     val base = TextStyle(
         fontFamily = style.fontFamily,
         fontSize = style.fontSize,
@@ -176,19 +178,19 @@ fun PoemBlockView(
             when (block) {
                 is PoemBlock.Couplet -> if (sideBySide && block.second != null) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        VerseText(block.first, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.weight(1f))
+                        VerseText(block.first, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.weight(1f))
                         Spacer(Modifier.width(24.dp))
-                        VerseText(block.second, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.weight(1f))
+                        VerseText(block.second, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.weight(1f))
                     }
                 } else {
-                    VerseText(block.first, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.fillMaxWidth())
-                    block.second?.let { VerseText(it, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.fillMaxWidth()) }
+                    VerseText(block.first, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.fillMaxWidth())
+                    block.second?.let { VerseText(it, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.fillMaxWidth()) }
                     Spacer(Modifier.padding(bottom = 6.dp))
                 }
                 is PoemBlock.Centered -> block.verses.forEach {
-                    VerseText(it, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.fillMaxWidth())
+                    VerseText(it, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.fillMaxWidth())
                 }
-                is PoemBlock.Line -> VerseText(block.verse, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, Modifier.fillMaxWidth())
+                is PoemBlock.Line -> VerseText(block.verse, base, TextAlign.Center, activeVerse, onVerseClick, onVerseLongClick, isLineSelected, selecting, Modifier.fillMaxWidth())
                 is PoemBlock.Prose -> VerseText(
                     block.verse,
                     base.copy(lineHeight = style.fontSize * (style.lineHeightMultiplier - 0.2f)),
@@ -197,6 +199,7 @@ fun PoemBlockView(
                     onVerseClick,
                     onVerseLongClick,
                     isLineSelected,
+                    selecting,
                     Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 )
                 is PoemBlock.Note -> VerseText(
@@ -207,6 +210,7 @@ fun PoemBlockView(
                     onVerseClick,
                     onVerseLongClick,
                     isLineSelected,
+                    selecting,
                     Modifier.fillMaxWidth(),
                 )
                 PoemBlock.Break -> Unit
@@ -225,11 +229,12 @@ private fun VerseText(
     onVerseClick: ((Verse) -> Unit)?,
     onVerseLongClick: ((Verse) -> Unit)?,
     isLineSelected: (Verse) -> Boolean,
+    selecting: Boolean,
     modifier: Modifier,
 ) {
-    val active = activeVerse == verse.order
+    val active = activeVerse == verse.order && !selecting
     val selected = isLineSelected(verse)
-    val dimmed = activeVerse != null && !active && !selected
+    val dimmed = if (selecting) !selected else activeVerse != null && !active && !selected
     val colors = MaterialTheme.colorScheme
     val interaction = when {
         onVerseLongClick != null && onVerseClick != null ->
@@ -244,7 +249,8 @@ private fun VerseText(
         style = style.copy(
             color = when {
                 active -> colors.onPrimaryContainer
-                dimmed -> colors.onSurfaceVariant
+                selected -> colors.onSecondaryContainer
+                dimmed -> colors.onSurfaceVariant.copy(alpha = if (selecting) 0.55f else 1f)
                 else -> style.color
             },
         ),
