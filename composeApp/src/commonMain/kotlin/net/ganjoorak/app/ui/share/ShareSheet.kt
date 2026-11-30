@@ -1,9 +1,9 @@
 package net.ganjoorak.app.ui.share
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,13 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -25,16 +28,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,11 +46,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.data.Poem
@@ -61,6 +68,9 @@ import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.platform.encodePng
 import net.ganjoorak.app.platform.shareImage
 import net.ganjoorak.app.ui.components.AdaptiveSheet
+import net.ganjoorak.app.ui.components.SegmentedSwitch
+import net.ganjoorak.app.ui.components.TopicChip
+import net.ganjoorak.app.ui.theme.MotionTokens
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
 import net.ganjoorak.app.util.toPersianDigits
@@ -71,14 +81,11 @@ private val SHARE_FONTS = listOf(PoemFont.Vazirmatn, PoemFont.Samim, PoemFont.Ga
 private enum class ShareAction { Link, Text, Image }
 
 /**
- * The poem share screen, redesigned from scratch (2026-11-27): the rendered
- * card is the hero at the top, style choices live in one tonal card of
- * segmented controls, the share action is the single strong fill, and verse
- * selection is a numbered list in the verse's own font. Everything it must
- * do is unchanged — line selection, theme / font / layout, image export,
- * text copy/share, link — only the layout is new. The sheet container
- * itself is now an [AdaptiveSheet]: a sheet on phones, a centered dialog
- * on wide windows.
+ * The poem share sheet: a compact preview at the image's true 4:5 ratio, the
+ * style choices (template swatches, layout, font) under it, then the verse
+ * list; the share actions sit in a bar pinned to the bottom so they are
+ * always in reach, however long the poem. Everything it does is unchanged —
+ * line selection, theme / font / layout, image export, text copy, link.
  */
 @Composable
 fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null) {
@@ -101,6 +108,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
         if (selectedLines.isEmpty()) null else renderShareImage(measurer, poem.title, poem.poetName, selectedLines, theme, families.getValue(font), layout)
     }
     val shareText = (selectedLines + listOf("", "${poem.title} - ${poem.poetName}", poem.shareUrl)).joinToString("\n").trim()
+    val colors = MaterialTheme.colorScheme
 
     LaunchedEffect(done) {
         if (done != null) {
@@ -110,145 +118,95 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
     }
 
     AdaptiveSheet(onDismissRequest = onDismiss) {
-        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
-            item(key = "head") {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("اشتراک شعر", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "${poem.title} • ${poem.poetName}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "بستن")
-                    }
-                }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("اشتراک شعر", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "${poem.title} • ${poem.poetName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Filled.Close, contentDescription = "بستن")
+            }
+        }
+
+        LazyColumn(
+            Modifier.weight(1f, fill = false),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        ) {
             item(key = "preview") {
-                Column(Modifier.padding(top = 12.dp)) {
-                    Text(
-                        "پیش‌نمایش",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Box(
                         Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp)
-                            .aspectRatio(SHARE_IMAGE_WIDTH / SHARE_IMAGE_HEIGHT.toFloat())
-                            .clip(MaterialTheme.shapes.extraLarge)
-                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                            .height(PREVIEW_HEIGHT)
+                            .aspectRatio(SHARE_IMAGE_WIDTH / SHARE_IMAGE_HEIGHT.toFloat(), matchHeightConstraintsFirst = true)
+                            .clip(MaterialTheme.shapes.large)
+                            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.large)
+                            .background(colors.surfaceContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (image != null) {
-                            Image(image, contentDescription = "پیش‌نمایش تصویر اشتراک شعر", modifier = Modifier.fillMaxWidth())
+                            Image(
+                                image,
+                                contentDescription = "پیش‌نمایش تصویر اشتراک شعر",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(
-                                    Icons.Filled.Image,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(32.dp),
-                                )
-                                Text("مصرعی انتخاب نشده", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Filled.Image, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(28.dp))
+                                Text("مصرعی انتخاب نشده", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
             item(key = "style") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("قالب", style = MaterialTheme.typography.labelLarge)
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                ShareTheme.entries.forEachIndexed { index, option ->
-                                    SegmentedButton(
-                                        selected = option == theme,
-                                        onClick = { theme = option },
-                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ShareTheme.entries.size),
-                                        label = { Text(option.label) },
-                                    )
-                                }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("چیدمان", style = MaterialTheme.typography.labelLarge)
-                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                                ShareLayout.entries.forEachIndexed { index, option ->
-                                    SegmentedButton(
-                                        selected = option == layout,
-                                        onClick = { layout = option },
-                                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ShareLayout.entries.size),
-                                        label = { Text(option.label) },
-                                    )
-                                }
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("قلم", style = MaterialTheme.typography.labelLarge)
-                            Row(
-                                Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                SHARE_FONTS.forEach { option ->
-                                    FilterChip(
-                                        selected = option == font,
-                                        onClick = { font = option },
-                                        label = { Text(fontLabel(option), style = TextStyle(fontFamily = families.getValue(option))) },
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            item(key = "actions") {
-                Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            val png = image?.let(::encodePng) ?: return@Button
-                            message = shareImage(png, "ganjoorak-${poem.id}.png")
-                            done = ShareAction.Image
-                        },
-                        enabled = image != null,
-                        modifier = Modifier.fillMaxWidth(),
+                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ActionLabel(done == ShareAction.Image, Icons.Filled.Image, "اشتراک تصویر")
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            copyText(poem.shareUrl)
-                            done = ShareAction.Link
-                        }, modifier = Modifier.weight(1f)) {
-                            ActionLabel(done == ShareAction.Link, Icons.Filled.Link, "کپی لینک")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ShareTheme.entries.forEach { option ->
+                                ThemeSwatch(option, selected = option == theme, onClick = { theme = option })
+                            }
                         }
-                        OutlinedButton(onClick = {
-                            copyText(shareText)
-                            done = ShareAction.Text
-                        }, enabled = selectedLines.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                            ActionLabel(done == ShareAction.Text, Icons.Filled.ContentCopy, "کپی متن")
-                        }
+                        SegmentedSwitch(
+                            options = ShareLayout.entries,
+                            selected = layout,
+                            label = { it.label },
+                            onSelect = { layout = it },
+                        )
                     }
-                    message?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SHARE_FONTS.forEach { option ->
+                            TopicChip(
+                                label = fontLabel(option),
+                                active = option == font,
+                                onClick = { font = option },
+                                textStyle = TextStyle(fontFamily = families.getValue(option)),
+                            )
+                        }
                     }
                 }
             }
             item(key = "select") {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "${selected.size.toPersianDigits()} مصرع انتخاب شده",
-                        style = MaterialTheme.typography.labelLarge,
+                        "${selected.size.toPersianDigits()} مصرع از ${lines.size.toPersianDigits()}",
+                        style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.weight(1f),
                     )
                     val all = selected.size == lines.size && lines.isNotEmpty()
@@ -258,64 +216,115 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, initialLines: IntRange? = null
                 }
             }
             itemsIndexed(lines, key = { index, _ -> "l$index" }) { index, line ->
-                val isSelected = index in selected
-                val colors = MaterialTheme.colorScheme
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 3.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(if (isSelected) colors.primaryContainer else colors.surfaceContainer)
-                        .clickable { selected = if (isSelected) selected - index else selected + index }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                VerseRow(
+                    line = line,
+                    selected = index in selected,
+                    fontFamily = families.getValue(font),
+                    onClick = { selected = if (index in selected) selected - index else selected + index },
+                )
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            message?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val png = image?.let(::encodePng) ?: return@Button
+                        message = shareImage(png, "ganjoorak-${poem.id}.png")
+                        done = ShareAction.Image
+                    },
+                    enabled = image != null,
+                    modifier = Modifier.weight(1f).height(52.dp),
                 ) {
-                    Box(
-                        Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(if (isSelected) colors.primary else colors.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            (index + 1).toPersianDigits(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
-                        )
-                    }
-                    Text(
-                        line,
-                        style = TextStyle(fontFamily = families.getValue(font)),
-                        color = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.weight(1f).padding(start = 12.dp),
-                    )
-                    if (isSelected) {
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(colors.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.onPrimary)
-                        }
-                    } else {
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, colors.outline, CircleShape),
-                        )
-                    }
+                    ActionLabel(done == ShareAction.Image, Icons.Filled.Share, "اشتراک تصویر")
+                }
+                ShareIconAction(done == ShareAction.Text, Icons.Filled.ContentCopy, "کپی متن", enabled = selectedLines.isNotEmpty()) {
+                    copyText(shareText)
+                    done = ShareAction.Text
+                }
+                ShareIconAction(done == ShareAction.Link, Icons.Filled.Link, "کپی لینک") {
+                    copyText(poem.shareUrl)
+                    done = ShareAction.Link
                 }
             }
         }
     }
 }
 
+private val PREVIEW_HEIGHT = 300.dp
+
+/** A template choice drawn in the template's own colours, so the swatch is the preview. */
 @Composable
-private fun ActionLabel(done: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+private fun ThemeSwatch(theme: ShareTheme, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val ring by animateColorAsState(if (selected) colors.primary else colors.outlineVariant, MotionTokens.fast())
+    val shape = MaterialTheme.shapes.medium
+    Box(
+        Modifier
+            .size(width = 44.dp, height = 52.dp)
+            .border(if (selected) 2.dp else 1.dp, ring, shape)
+            .padding(if (selected) 4.dp else 0.dp)
+            .clip(if (selected) MaterialTheme.shapes.small else shape)
+            .background(theme.background)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = theme.label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("شعر", style = MaterialTheme.typography.labelMedium, color = theme.title)
+    }
+}
+
+@Composable
+private fun VerseRow(line: String, selected: Boolean, fontFamily: FontFamily, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (selected) colors.secondaryContainer else Color.Transparent, MotionTokens.fast())
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(background)
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .then(if (selected) Modifier.background(colors.primary) else Modifier.border(1.5.dp, colors.outline, CircleShape)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.onPrimary)
+        }
+        Text(
+            line,
+            style = TextStyle(fontFamily = fontFamily, fontSize = 16.sp),
+            color = colors.onSurface,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun ShareIconAction(done: Boolean, icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(52.dp)) {
+        Icon(if (done) Icons.Filled.Check else icon, contentDescription = label)
+    }
+}
+
+@Composable
+private fun ActionLabel(done: Boolean, icon: ImageVector, label: String) {
     Icon(if (done) Icons.Filled.Check else icon, contentDescription = null, modifier = Modifier.size(18.dp))
     Text(label, modifier = Modifier.padding(start = 8.dp))
 }
