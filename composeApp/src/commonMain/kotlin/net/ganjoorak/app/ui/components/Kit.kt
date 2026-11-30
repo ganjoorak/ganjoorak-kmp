@@ -1,6 +1,12 @@
 package net.ganjoorak.app.ui.components
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -97,6 +103,64 @@ fun <T> SegmentedSwitch(
     modifier: Modifier = Modifier,
 ) {
     ToggleGroup(options, selected, label, onSelect, modifier, count = { null })
+}
+
+/**
+ * Minimal text tabs across the full width: the selected label is bold, with a short bar
+ * under it that slides between tabs, over a hairline. The feed's top switch.
+ */
+@Composable
+fun <T> UnderlineTabs(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val index = options.indexOf(selected).coerceAtLeast(0)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val tabWidth = maxWidth / options.size
+        val indicatorOffset by animateDpAsState(tabWidth * index, MotionTokens.fast())
+        Row(Modifier.fillMaxWidth()) {
+            options.forEach { option ->
+                val active = option == selected
+                val content by animateColorAsState(if (active) colors.onSurface else colors.onSurfaceVariant, MotionTokens.fast())
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .selectable(selected = active, role = Role.Tab, onClick = { if (!active) onSelect(option) }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label(option),
+                        color = content,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.outlineVariant),
+        )
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = indicatorOffset)
+                .width(tabWidth)
+                .padding(horizontal = tabWidth * 0.2f)
+                .height(3.dp)
+                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                .background(colors.onSurface),
+        )
+    }
 }
 
 /** Page tabs: the same pill group as [SegmentedSwitch], where each tab may carry a small count. */
