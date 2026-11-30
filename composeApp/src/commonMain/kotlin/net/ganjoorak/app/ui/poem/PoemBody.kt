@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -55,8 +56,8 @@ fun coupletNumbers(blocks: List<PoemBlock>): IntArray {
 }
 
 /**
- * The title section: an optional eyebrow (the feed switch), the poem title, the poet as a chip
- * with their portrait, and the book trail on its own quieter line.
+ * The site's title section: an optional eyebrow (the feed switch), the poem title, the poet line
+ * and the book trail.
  */
 @Composable
 fun PoemHeader(
@@ -81,56 +82,33 @@ fun PoemHeader(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(2.dp))
-        PoetChip(poem, onPoetClick)
-        val trail = poem.breadcrumbs.drop(1)
-        if (trail.isNotEmpty()) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                trail.forEachIndexed { index, crumb ->
-                    if (index > 0) {
-                        Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                    }
-                    Text(
-                        crumb.title,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .then(if (onCategoryClick != null && crumb.id > 0) Modifier.clickable { onCategoryClick(crumb) } else Modifier)
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                    )
-                }
+        // One muted line: the poet (their portrait is already on the bar) and the book trail.
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val poetClick = poem.poetKey?.let { key -> onPoetClick?.let { { it(key) } } }
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                poem.poetName,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .then(if (poetClick != null) Modifier.clickable(onClick = poetClick) else Modifier)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+            )
+            poem.breadcrumbs.drop(1).forEach { crumb ->
+                Text("›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    crumb.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = muted,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .then(if (onCategoryClick != null && crumb.id > 0) Modifier.clickable { onCategoryClick(crumb) } else Modifier)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
             }
         }
-    }
-}
-
-/** The poet as a tonal pill with their portrait; opens the poet when it can. */
-@Composable
-private fun PoetChip(poem: Poem, onPoetClick: ((String) -> Unit)?) {
-    val colors = MaterialTheme.colorScheme
-    val poetClick = poem.poetKey?.let { key -> onPoetClick?.let { { it(key) } } }
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(colors.surfaceContainerHigh)
-            .then(if (poetClick != null) Modifier.clickable(onClick = poetClick) else Modifier)
-            .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        PoetAvatar(poem.poetName, poem.poetImageUrl, 26.dp, container = colors.surfaceContainerHighest, content = colors.onSurface)
-        Text(
-            poem.poetName,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = colors.onSurface,
-            maxLines = 1,
-        )
     }
 }
 

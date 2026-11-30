@@ -57,7 +57,7 @@ import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.EmptyStateIcon
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.LoadingBox
-import net.ganjoorak.app.ui.components.SegmentedSwitch
+import net.ganjoorak.app.ui.components.UnderlineTabs
 import net.ganjoorak.app.ui.components.tabSwipe
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.poem.PoemFloatingControls
@@ -93,20 +93,19 @@ fun FeedScreen(
     var sharing by remember { mutableStateOf<Poem?>(null) }
 
     val eyebrow: @Composable () -> Unit = {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            SegmentedSwitch(
-                options = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed),
-                selected = settings.feedMode,
-                label = {
-                    when (it) {
-                        FeedMode.All -> "همه"
-                        FeedMode.Following -> "علاقه‌مندی‌ها"
-                        FeedMode.Followed -> "دنبال‌شده‌ها"
-                    }
-                },
-                onSelect = graph.settings::setFeedMode,
-            )
-        }
+        UnderlineTabs(
+            options = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed),
+            selected = settings.feedMode,
+            label = {
+                when (it) {
+                    FeedMode.All -> "همه"
+                    FeedMode.Following -> "علاقه‌مندی‌ها"
+                    FeedMode.Followed -> "دنبال‌شده‌ها"
+                }
+            },
+            onSelect = graph.settings::setFeedMode,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
     }
 
     var visiblePage by remember { mutableStateOf(0) }
@@ -114,9 +113,8 @@ fun FeedScreen(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-        // The mode switch sits centred at the top; the menu sheet opens from
-        // the menu chip in the poem pill again (as before Phase A).
-        Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
+        // The mode tabs run along the top; the menu sheet opens from the pill.
+        Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
             eyebrow()
         }
         val modes = FeedMode.entries
