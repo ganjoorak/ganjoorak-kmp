@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -73,7 +72,7 @@ import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.theme.LocalPillColors
 
 /** Height of the strip including its divider; the shell reserves it under content while the strip shows. */
-val NowPlayingStripHeight = 57.dp
+val NowPlayingStripHeight = 61.dp
 
 /**
  * [progress] is null while nothing is loaded (the poem's recitation is only
@@ -95,7 +94,7 @@ fun NowPlayingStrip(
     modifier: Modifier = Modifier,
 ) {
     val pill = LocalPillColors.current
-    Column(modifier.widthIn(max = 332.dp).fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -106,7 +105,7 @@ fun NowPlayingStrip(
                 .clickable(onClick = onOpenClick)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StripButton(
                 icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
@@ -153,7 +152,7 @@ private fun StripButton(
 ) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .then(if (background != null) Modifier.background(background) else Modifier)
             .semantics {
@@ -163,7 +162,7 @@ private fun StripButton(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 

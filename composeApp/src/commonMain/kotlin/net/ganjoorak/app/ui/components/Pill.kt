@@ -61,17 +61,14 @@ val PillBarHeight = 64.dp
 /** Twine's IconSlotWidth: the minimum slot of a plain icon button in a pill. */
 val PillIconSlotWidth = 52.dp
 
-/**
- * The poem bar holds four items on a 360dp phone, so its icon slots are
- * 48dp — the M3 minimum touch target — instead of Twine's 52dp.
- */
-val PillBarSlotWidth = 48.dp
+/** Icon slots in the phone pill: Twine's 52dp. */
+val PillBarSlotWidth = PillIconSlotWidth
 
 /** Twine's PillModeSizeTransform: the spring for a pill growing/shrinking around its content (the selected destination gaining its label). */
 val PillSizeSpringSpec = spring<IntSize>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
 
 /**
- * Twine's PillIconButton: a plain icon in a pill row — a 20dp icon in a
+ * Twine's PillIconButton: a plain icon in a pill row — a 24dp icon in a
  * [minWidth] slot with [verticalPadding] above and below, tinted with the
  * pill's variant content colour (or [tint]). No background of its own; it
  * sits directly on the pill container.
@@ -108,7 +105,7 @@ fun PillIconButton(
             .clickable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint ?: pill.contentVariant, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = tint ?: pill.contentVariant, modifier = Modifier.size(24.dp))
     }
 }
 
