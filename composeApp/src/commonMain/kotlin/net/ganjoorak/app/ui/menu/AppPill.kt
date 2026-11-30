@@ -95,7 +95,7 @@ fun AppPill(
             Modifier
                 .wrapContentWidth()
                 .height(PillBarHeight)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PillIconButton("منو", Icons.Filled.Menu, onOpenMenu, minWidth = PillBarSlotWidth)
@@ -123,7 +123,7 @@ fun AppPill(
                             icon = Icons.Filled.PlayArrow,
                             onClick = { chrome?.onPlay?.invoke() },
                             onLongClick = { chrome?.onPlayLongPress?.invoke() },
-                            active = true,
+                            active = false,
                         )
                     }
                 }
@@ -148,7 +148,7 @@ fun AppPill(
                         val openPoet = chrome.onOpenPoet
                         if (key != null && openPoet != null) {
                             PillItemButton(onClick = { openPoet(key) }, description = chrome.poem.poetName, minWidth = PillBarSlotWidth) {
-                                PoetAvatar(chrome.poem.poetName, chrome.poem.poetImageUrl, 28.dp)
+                                PoetAvatar(chrome.poem.poetName, chrome.poem.poetImageUrl, 30.dp, container = pill.innerInactive, content = pill.content)
                             }
                         }
                     }

@@ -5,7 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.shape.CornerSize
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
@@ -259,11 +259,18 @@ fun TonalIcon(
     }
 }
 
-/** Play buttons are round while paused and settle into a rounded square while playing. */
+/** Play buttons are round while paused, settle into a squircle while playing and squeeze further while pressed. */
 @Composable
-fun playButtonShape(playing: Boolean): Shape {
-    val percent by animateFloatAsState(if (playing) 30f else 50f, MotionTokens.fast())
-    return RoundedCornerShape(CornerSize(percent))
+fun playButtonShape(playing: Boolean, pressed: Boolean = false): Shape {
+    val percent by animateFloatAsState(
+        targetValue = when {
+            pressed -> 22f
+            playing -> 32f
+            else -> 50f
+        },
+        animationSpec = MotionTokens.fast(),
+    )
+    return RoundedCornerShape(percent.roundToInt().coerceIn(0, 50))
 }
 
 /** The app's search input: a filled pill with a search icon and a clear button. */

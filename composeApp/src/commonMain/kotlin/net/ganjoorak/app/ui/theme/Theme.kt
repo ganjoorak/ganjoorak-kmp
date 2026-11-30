@@ -189,6 +189,9 @@ data class PillColors(
     val innerInactive: Color,
     val innerActive: Color,
     val innerActiveContent: Color,
+    /** The pill's one high-emphasis fill (the play button, the progress ring): the dark scheme's primary, so it is the lightest tone on the pill. */
+    val accent: Color,
+    val onAccent: Color,
     val border: Color,
     /** The saved-heart red — the dark scheme's error, light enough to read on the dark container (the light scheme's error is too dark on it). */
     val error: Color,
@@ -202,6 +205,8 @@ val LocalPillColors = staticCompositionLocalOf {
         innerInactive = DarkColors.surfaceContainerHighest,
         innerActive = DarkColors.primaryContainer,
         innerActiveContent = DarkColors.onPrimaryContainer,
+        accent = DarkColors.primary,
+        onAccent = DarkColors.onPrimary,
         border = DarkColors.outlineVariant,
         error = DarkColors.error,
     )

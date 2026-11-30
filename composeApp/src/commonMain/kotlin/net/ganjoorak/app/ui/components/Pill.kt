@@ -27,7 +27,18 @@
 
 package net.ganjoorak.app.ui.components
 
-import androidx.compose.animation.animateColor
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
+import net.ganjoorak.app.ui.theme.MotionTokens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.spring
@@ -79,9 +90,6 @@ val PillBarSlotWidth = 48.dp
 
 /** Twine's ToggleSpringSpec: the bouncy spring of the active item's width. */
 val ToggleSpringSpec = spring<Dp>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy)
-
-/** The same spring for the active item's background/content colours. */
-val ToggleColorSpringSpec = spring<Color>(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioMediumBouncy)
 
 /** Twine's PillModeSizeTransform: the spring for a pill growing/shrinking around its content (the selected destination gaining its label). */
 val PillSizeSpringSpec = spring<IntSize>(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
@@ -167,14 +175,13 @@ fun PillItemButton(
 }
 
 /**
- * Twine's BottomBarToggleIconButton: THE active item of a pill. Its width
- * springs between [inactiveWidth] (72dp) and [activeWidth] (88dp) and its
- * background lerps between the inactive and active inner pills, both on the
- * same bouncy spring; the icon is 20dp and the pill is at least 40dp tall.
- * The play capsule is the fixed-active form (like Twine's watch button in
- * the video pill): always [active], so it always reads as the primary
- * action. Long-press is supported for the play capsule (opens the
- * recitation list); plain tap otherwise.
+ * Twine's BottomBarToggleIconButton, as the pill's one primary action (the
+ * play button). It is always filled with the pill's [PillColors.accent], so
+ * it reads as the primary action whether playing or not; [active] (playing)
+ * springs its width from [inactiveWidth] (72dp) to [activeWidth] (88dp) and
+ * morphs it from a stadium to a squircle, and a press squeezes the corners
+ * further — the M3 Expressive play/pause shape morph. The icon swaps with a
+ * scale + fade. Long-press is supported (opens the recitation list).
  */
 @Composable
 fun PillToggleButton(
@@ -188,11 +195,12 @@ fun PillToggleButton(
     modifier: Modifier = Modifier,
 ) {
     val pill = LocalPillColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     val transition = updateTransition(active, label = "pillToggle")
     val width by transition.animateDp(transitionSpec = { ToggleSpringSpec }) { if (it) activeWidth else inactiveWidth }
-    val verticalPadding by transition.animateDp(transitionSpec = { ToggleSpringSpec }) { if (it) 8.dp else 12.dp }
-    val background by transition.animateColor(transitionSpec = { ToggleColorSpringSpec }) { if (it) pill.innerActive else pill.innerInactive }
-    val contentColor by transition.animateColor(transitionSpec = { ToggleColorSpringSpec }) { if (it) pill.innerActiveContent else pill.content }
+    val verticalPadding by transition.animateDp(transitionSpec = { ToggleSpringSpec }) { if (it) 8.dp else 10.dp }
+    val shape = playButtonShape(playing = active, pressed = pressed)
     Box(
         modifier = modifier
             .fillMaxHeight()
@@ -214,21 +222,29 @@ fun PillToggleButton(
                     placeable.placeRelative(0, (layoutHeight - placeable.height) / 2)
                 }
             }
-            .clip(PillShape)
-            .background(background)
+            .clip(shape)
+            .background(pill.accent)
             .semantics {
                 role = Role.Button
                 contentDescription = label
             }
-            .then(
-                if (onLongClick != null) {
-                    Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                } else {
-                    Modifier.clickable { onClick() }
-                },
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = pill.onAccent),
+                onClick = onClick,
+                onLongClick = onLongClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (scaleIn(MotionTokens.fast(), initialScale = 0.6f) + fadeIn(tween(120))) togetherWith
+                    (scaleOut(MotionTokens.fast(), targetScale = 0.6f) + fadeOut(tween(90)))
+            },
+            label = "pillToggleIcon",
+        ) { target ->
+            Icon(target, contentDescription = null, tint = pill.onAccent, modifier = Modifier.size(22.dp))
+        }
     }
 }
