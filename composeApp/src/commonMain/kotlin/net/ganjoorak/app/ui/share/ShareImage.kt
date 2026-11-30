@@ -144,27 +144,41 @@ private fun DrawScope.drawSingleColumn(measurer: TextMeasurer, lines: List<Strin
     drawText(layout, topLeft = Offset(SIDE_MARGIN, top))
 }
 
+/**
+ * Each couplet staggered the way divans are printed: the first مصرع set to
+ * the right, the second to the left on the line below, so the type stays
+ * large where side-by-side halves would not fit.
+ */
 private fun DrawScope.drawCouplets(measurer: TextMeasurer, lines: List<String>, theme: ShareTheme, font: FontFamily, width: Int) {
     val maxHeight = TEXT_BOTTOM - TEXT_TOP
-    val gap = 48
-    val columnWidth = (width - gap) / 2
+    val boxWidth = (width * 0.8f).toInt()
     val pairs = lines.chunked(2)
 
     fun rows(size: Int) = pairs.map { pair ->
-        val textStyle = style(font, size, theme.text, lineHeightRatio = 1.62f)
-        val right = measurer.measure(pair[0], textStyle, constraints = Constraints.fixedWidth(columnWidth))
-        val left = pair.getOrNull(1)?.let { measurer.measure(it, textStyle, constraints = Constraints.fixedWidth(columnWidth)) }
-        Triple(right, left, maxOf(right.size.height, left?.size?.height ?: 0))
+        val base = style(font, size, theme.text, lineHeightRatio = 1.6f)
+        val right = measurer.measure(pair[0], base.copy(textAlign = TextAlign.Right), constraints = Constraints.fixedWidth(boxWidth))
+        val left = pair.getOrNull(1)?.let { measurer.measure(it, base.copy(textAlign = TextAlign.Left), constraints = Constraints.fixedWidth(boxWidth)) }
+        Triple(right, left, right.size.height + (left?.size?.height ?: 0))
     }
 
-    var chosen = rows(38)
-    var pairGap = 38 * 1.62f * 0.52f
-    for (size in 38 downTo 22 step 2) {
+    // Prefer the largest size with every مصرع on one line; below 32 accept wrapping.
+    var chosen = rows(42)
+    var pairGap = 0f
+    var fallback: Pair<List<Triple<TextLayoutResult, TextLayoutResult?, Int>>, Float>? = null
+    for (size in 42 downTo 24 step 2) {
         val candidate = rows(size)
-        val candidateGap = size * 1.62f * 0.52f
+        val gap = size * 0.75f
         chosen = candidate
-        pairGap = candidateGap
-        if (candidate.sumOf { it.third } + candidateGap * (candidate.size - 1).coerceAtLeast(0) <= maxHeight) break
+        pairGap = gap
+        if (candidate.sumOf { it.third } + gap * (candidate.size - 1).coerceAtLeast(0) > maxHeight) continue
+        val unwrapped = candidate.all { (right, left) -> right.lineCount == 1 && (left == null || left.lineCount == 1) }
+        if (unwrapped) break
+        if (fallback == null) fallback = candidate to gap
+        if (size <= 32) {
+            chosen = fallback.first
+            pairGap = fallback.second
+            break
+        }
     }
     var used = 0f
     val visible = chosen.takeWhile { row ->
@@ -172,10 +186,11 @@ private fun DrawScope.drawCouplets(measurer: TextMeasurer, lines: List<String>, 
         (used + extra + row.third <= maxHeight || used == 0f).also { fits -> if (fits) used += extra + row.third }
     }
     var y = maxOf(TEXT_TOP, size.height / 2 - used / 2)
-    val rightX = SIDE_MARGIN + columnWidth + gap
+    val leftX = (size.width - width) / 2
+    val rightX = leftX + width - boxWidth
     visible.forEach { (right, left, rowHeight) ->
         drawText(right, topLeft = Offset(rightX, y))
-        left?.let { drawText(it, topLeft = Offset(SIDE_MARGIN, y)) }
+        left?.let { drawText(it, topLeft = Offset(leftX, y + right.size.height)) }
         y += rowHeight + pairGap
     }
 }

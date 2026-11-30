@@ -253,8 +253,8 @@ private fun formatSpeed(speed: Float): String {
 /**
  * Twine's big play/pause (MediaTransportControls): 64dp on the pill's accent,
  * shrinking to 56/64 on the bouncy spring while paused, a spinner while
- * buffering. Same shape language as [net.ganjoorak.app.ui.components.PillToggleButton]:
- * a circle while paused, a squircle while playing, squeezed further on press.
+ * buffering. A circle while paused, a squircle while playing, squeezed
+ * further on press ([net.ganjoorak.app.ui.components.playButtonShape]).
  */
 @Composable
 private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
