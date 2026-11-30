@@ -134,6 +134,13 @@ private fun AppShell() {
         }
     }
 
+    // A `ganjoorak://login?code=` link from the website's /app-login: the login
+    // screen exchanges the code, so bring it up wherever the user is.
+    val pendingAppLogin by PendingAppLogin.code.collectAsState()
+    LaunchedEffect(pendingAppLogin) {
+        if (pendingAppLogin != null && current !is LoginRoute) backStack.open(LoginRoute(false), singleTop = true)
+    }
+
     // A widget / notification tap opens its poem, whether the app was cold or already running.
     val pendingPoem by PendingDeepLink.poemRef.collectAsState()
     LaunchedEffect(pendingPoem) {

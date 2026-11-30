@@ -16,19 +16,47 @@ import kotlin.test.assertTrue
 
 class AccountApiTest {
     @Test
-    fun loginStoresSessionCookieAndUser() = runTest {
-        var stored: String? = null
-        val api = api(
-            token = { stored },
-            onCookie = { stored = it },
-            status = HttpStatusCode.OK,
-            body = """{"user":{"username":"hadi","displayName":"هادی"}}""",
-            setCookie = "ganjoorak_session=tok123; Path=/; HttpOnly; Secure; SameSite=Lax",
-        )
-        val user = api.logIn("hadi", "longenough")
-        assertEquals("hadi", user.username)
-        assertEquals("هادی", user.displayName)
-        assertEquals("tok123", stored)
+    fun loginAsksForAnAppSessionAndReturnsItsToken() = runTest {
+        var body: String? = null
+        val engine = MockEngine { request ->
+            assertTrue(request.url.encodedPath.endsWith("/api/account/login"))
+            body = (request.body as TextContent).text
+            respond(
+                """{"user":{"username":"hadi","displayName":"هادی"},"token":"apptok","expiresAt":1767225600000}""",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val session = AccountApi(HttpClient(engine), token = { null }, onSessionCookie = {}).logIn("hadi", "longenough")
+        assertTrue(body!!.contains("\"app\":true"))
+        assertEquals("hadi", session.user.username)
+        assertEquals("هادی", session.user.displayName)
+        assertEquals("apptok", session.token)
+    }
+
+    @Test
+    fun appLinkExchangePostsTheCodeAndReturnsAToken() = runTest {
+        var body: String? = null
+        val engine = MockEngine { request ->
+            assertTrue(request.url.encodedPath.endsWith("/api/account/app-link/exchange"))
+            body = (request.body as TextContent).text
+            respond(
+                """{"user":{"username":"hadi"},"token":"apptok","expiresAt":1767225600000}""",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val session = AccountApi(HttpClient(engine), token = { null }, onSessionCookie = {}).exchangeAppLink("K7Q2M9")
+        assertEquals("""{"code":"K7Q2M9"}""", body)
+        assertEquals("apptok", session.token)
+    }
+
+    @Test
+    fun appLinkExchangeSurfacesTheServerError() = runTest {
+        val api = api(status = HttpStatusCode.Unauthorized, body = """{"error":"کد نامعتبر است یا منقضی شده."}""")
+        val error = assertFailsWith<AccountException> { api.exchangeAppLink("old") }
+        assertEquals("کد نامعتبر است یا منقضی شده.", error.message)
+        assertEquals(401, error.status)
     }
 
     @Test
@@ -63,10 +91,12 @@ class AccountApiTest {
     }
 
     @Test
-    fun meSendsStoredSessionCookie() = runTest {
+    fun meSendsTheStoredSessionAsBearerAndCookie() = runTest {
         var seenCookie: String? = null
+        var seenAuth: String? = null
         val engine = MockEngine { request ->
             seenCookie = request.headers[HttpHeaders.Cookie]
+            seenAuth = request.headers[HttpHeaders.Authorization]
             respond(
                 """{"user":{"username":"hadi","displayName":"هادی"}}""",
                 HttpStatusCode.OK,
@@ -75,6 +105,7 @@ class AccountApiTest {
         }
         val api = AccountApi(HttpClient(engine), token = { "tok123" }, onSessionCookie = {})
         assertEquals("hadi", api.me().username)
+        assertEquals("Bearer tok123", seenAuth)
         assertEquals("ganjoorak_session=tok123", seenCookie)
     }
 
