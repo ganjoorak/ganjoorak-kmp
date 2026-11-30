@@ -77,6 +77,7 @@ val NowPlayingStripHeight = 61.dp
 /**
  * [progress] is null while nothing is loaded (the poem's recitation is only
  * offered): the ring then shows its track alone and there is no stop button.
+ * [startInset] pushes the play button in, to line it up over a centred row below.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -92,6 +93,7 @@ fun NowPlayingStrip(
     onPlayPauseLongClick: (() -> Unit)?,
     onStopClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    startInset: Dp = 0.dp,
 ) {
     val pill = LocalPillColors.current
     Column(modifier.fillMaxWidth()) {
@@ -103,7 +105,7 @@ fun NowPlayingStrip(
                     contentDescription = "باز کردن پخش‌کننده"
                 }
                 .clickable(onClick = onOpenClick)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 12.dp + startInset, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
