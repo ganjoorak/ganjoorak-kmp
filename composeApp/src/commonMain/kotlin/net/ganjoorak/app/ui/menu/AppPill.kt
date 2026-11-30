@@ -42,8 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.ui.components.PillBarHeight
@@ -109,20 +108,15 @@ fun AppPill(
         shadowElevation = 16.dp,
         border = BorderStroke(1.dp, pill.border),
     ) {
-        // With a strip the pill widens to Twine's docked width ([StripMaxWidth])
-        // and centres the action row; the strip's play button is inset by the
-        // row's offset so it still sits right above the menu button.
-        val strip: @Composable (Dp) -> Unit = { inset ->
+        // The strip takes the action row's width (at least [StripMinWidth]) and
+        // both start-align, so the strip's play button sits right above the menu.
+        val strip: @Composable () -> Unit = {
             Box {
                 AnimatedVisibility(visible = showStrip, enter = StripEnter, exit = StripExit) {
                     if (state.isActive) {
                         NowPlayingStrip(
-                            poetName = state.poetName,
-                            poetImageUrl = state.poetImageUrl,
-                            label = listOf(state.poemTitle, state.recitation?.artist.orEmpty())
-                                .filter { it.isNotBlank() }
-                                .joinToString(" • ")
-                                .ifBlank { "در حال پخش" },
+                            label = state.recitation?.artist?.takeIf { it.isNotBlank() }
+                                ?: state.poemTitle.ifBlank { "در حال پخش" },
                             isPlaying = state.isPlaying,
                             isBuffering = state.isBuffering,
                             progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
@@ -130,14 +124,11 @@ fun AppPill(
                             onPlayPauseClick = player::toggle,
                             onPlayPauseLongClick = onOpenPlayer,
                             onStopClick = player::stop,
-                            startInset = inset,
                         )
                     } else if (chrome != null) {
                         val reciter = chrome.poem.recitations.firstOrNull()?.artist.orEmpty()
                         NowPlayingStrip(
-                            poetName = chrome.poem.poetName,
-                            poetImageUrl = chrome.poem.poetImageUrl,
-                            label = if (reciter.isBlank()) "پخش خوانش" else "پخش خوانش • $reciter",
+                            label = reciter.ifBlank { "پخش خوانش" },
                             isPlaying = false,
                             isBuffering = false,
                             progress = null,
@@ -145,7 +136,6 @@ fun AppPill(
                             onPlayPauseClick = chrome.onPlay,
                             onPlayPauseLongClick = chrome.onPlayLongPress,
                             onStopClick = null,
-                            startInset = inset,
                         )
                     }
                 }
@@ -199,22 +189,24 @@ fun AppPill(
                 }
             }
         }
-        SubcomposeLayout(Modifier.animateContentSize(PillSizeSpringSpec)) { constraints ->
-            val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val rowPlaceable = subcompose("row", row).first().measure(loose)
-            val stripWidth = maxOf(rowPlaceable.width, StripMaxWidth.roundToPx()).coerceAtMost(constraints.maxWidth)
-            val rowX = (stripWidth - rowPlaceable.width) / 2
-            val stripPlaceable = subcompose("strip") { strip(rowX.toDp()) }.first()
-                .measure(loose.copy(minWidth = stripWidth, maxWidth = stripWidth))
-            val hasStrip = stripPlaceable.height > 0
-            val width = if (hasStrip) stripWidth else rowPlaceable.width
+        Layout(
+            modifier = Modifier.animateContentSize(PillSizeSpringSpec),
+            content = {
+                strip()
+                row()
+            },
+        ) { measurables, constraints ->
+            val rowPlaceable = measurables[1].measure(constraints.copy(minWidth = 0))
+            val stripWidth = maxOf(rowPlaceable.width, StripMinWidth.roundToPx()).coerceAtMost(constraints.maxWidth)
+            val stripPlaceable = measurables[0].measure(constraints.copy(minWidth = stripWidth, maxWidth = stripWidth, minHeight = 0))
+            val width = if (stripPlaceable.height > 0) maxOf(stripWidth, rowPlaceable.width) else rowPlaceable.width
             layout(width, stripPlaceable.height + rowPlaceable.height) {
                 stripPlaceable.placeRelative(0, 0)
-                rowPlaceable.placeRelative(if (hasStrip) rowX else 0, stripPlaceable.height)
+                rowPlaceable.placeRelative(0, stripPlaceable.height)
             }
         }
     }
 }
 
-/** Twine's docked now-playing strip width (`DockedNowPlayingStrip`), narrowed only by the screen. */
-private val StripMaxWidth = 332.dp
+/** The strip's narrowest width, for when the action row is just the menu: room for the name. */
+private val StripMinWidth = 200.dp
