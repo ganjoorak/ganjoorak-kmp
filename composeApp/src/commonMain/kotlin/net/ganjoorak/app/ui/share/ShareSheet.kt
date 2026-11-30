@@ -1,6 +1,21 @@
 package net.ganjoorak.app.ui.share
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,6 +103,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
     var font by remember { mutableStateOf(settings.poemFont.takeIf { it in SHARE_FONTS } ?: PoemFont.Vazirmatn) }
     var done by remember { mutableStateOf<ShareAction?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    var enlarged by remember { mutableStateOf(false) }
 
     val families = SHARE_FONTS.associateWith { fontFamilyFor(it) }
     val resolver = LocalFontFamilyResolver.current
@@ -98,6 +114,12 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
     }
     val shareText = (selectedLines + listOf("", "${poem.title} - ${poem.poetName}", poem.shareUrl)).joinToString("\n").trim()
     val colors = MaterialTheme.colorScheme
+    val onShareImage: () -> Unit = {
+        image?.let(::encodePng)?.let { png ->
+            message = shareImage(png, "ganjoorak-${poem.id}.png")
+            done = ShareAction.Image
+        }
+    }
 
     LaunchedEffect(done) {
         if (done != null) {
@@ -138,7 +160,8 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
                             .aspectRatio(SHARE_IMAGE_WIDTH / SHARE_IMAGE_HEIGHT.toFloat(), matchHeightConstraintsFirst = true)
                             .clip(MaterialTheme.shapes.large)
                             .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.large)
-                            .background(colors.surfaceContainer),
+                            .background(colors.surfaceContainer)
+                            .clickable(enabled = image != null, onClickLabel = "نمایش بزرگ") { enlarged = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (image != null) {
@@ -147,6 +170,18 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
                                 contentDescription = "پیش‌نمایش تصویر اشتراک شعر",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier.fillMaxSize(),
+                            )
+                            Icon(
+                                Icons.Filled.OpenInFull,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.45f))
+                                    .padding(6.dp)
+                                    .size(16.dp),
                             )
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,11 +239,7 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = {
-                        val png = image?.let(::encodePng) ?: return@Button
-                        message = shareImage(png, "ganjoorak-${poem.id}.png")
-                        done = ShareAction.Image
-                    },
+                    onClick = onShareImage,
                     enabled = image != null,
                     modifier = Modifier.weight(1f).height(52.dp),
                 ) {
@@ -224,6 +255,10 @@ fun ShareSheet(poem: Poem, onDismiss: () -> Unit, lines: Set<Int>? = null) {
                 }
             }
         }
+    }
+    val enlargedImage = image
+    if (enlarged && enlargedImage != null) {
+        ShareImageViewer(enlargedImage, done = done == ShareAction.Image, onShare = onShareImage, onDismiss = { enlarged = false })
     }
 }
 
@@ -247,6 +282,51 @@ private fun ThemeSwatch(theme: ShareTheme, selected: Boolean, onClick: () -> Uni
         contentAlignment = Alignment.Center,
     ) {
         Text("شعر", style = MaterialTheme.typography.labelMedium, color = theme.title)
+    }
+}
+
+/** The share image full-screen over a dark backdrop; a tap anywhere outside the buttons closes it. */
+@Composable
+private fun ShareImageViewer(image: ImageBitmap, done: Boolean, onShare: () -> Unit, onDismiss: () -> Unit) {
+    val appear = remember { MutableTransitionState(false).apply { targetState = true } }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        AnimatedVisibility(appear, enter = fadeIn(MotionTokens.fast()) + scaleIn(initialScale = 0.92f)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.92f))
+                    .clickable(interactionSource = null, indication = null, onClick = onDismiss)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
+                Image(
+                    image,
+                    contentDescription = "تصویر اشتراک شعر",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 104.dp)
+                        .aspectRatio(SHARE_IMAGE_WIDTH / SHARE_IMAGE_HEIGHT.toFloat(), matchHeightConstraintsFirst = true)
+                        .clip(MaterialTheme.shapes.large)
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), MaterialTheme.shapes.large),
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = "بستن", tint = Color.White)
+                }
+                Button(
+                    onClick = onShare,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 32.dp).height(52.dp),
+                ) {
+                    ActionLabel(done, Icons.Filled.Share, "اشتراک تصویر")
+                }
+            }
+        }
     }
 }
 
