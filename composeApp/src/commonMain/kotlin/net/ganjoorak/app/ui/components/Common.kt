@@ -45,7 +45,7 @@ fun MessageBox(
 ) {
     Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            EmptyStateIcon(icon)
             Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             if (body != null) {
                 Text(
@@ -101,12 +101,24 @@ fun PoetAvatar(name: String, imageUrl: String?, size: Dp, modifier: Modifier = M
     }
 }
 
+/** The large tonal badge that heads every empty and error state. */
+@Composable
+fun EmptyStateIcon(icon: ImageVector) {
+    TonalIcon(
+        icon,
+        size = 72.dp,
+        container = MaterialTheme.colorScheme.primaryContainer,
+        content = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+}
+
+/** A full-width section heading; same look as [SectionLabel], without the reading-width cap. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
     )
 }

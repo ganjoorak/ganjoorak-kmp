@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.menu
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,27 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +38,7 @@ import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.PoetAvatar
+import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.SectionTitle
 import net.ganjoorak.app.util.normalizeForSearch
 import net.ganjoorak.app.util.toPersianDigits
@@ -87,12 +84,10 @@ fun FeedPoetsSheet(onDismiss: () -> Unit) {
                 if (selection.isNotEmpty()) TextButton(onClick = { selection = emptyList() }) { Text("پاک کردن") }
                 TextButton(onClick = save) { Text("تأیید") }
             }
-            OutlinedTextField(
+            SearchField(
                 value = query,
                 onValueChange = { query = it },
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                placeholder = { Text("نام شاعر") },
+                placeholder = "نام شاعر",
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
         }

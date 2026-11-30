@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.auth
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,10 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.platform.copyText
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 
 /**
  * Login, sign-up and forgot-password, matching the website's AccountPages:
@@ -99,7 +99,7 @@ fun AuthScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
             )
-            BorderedCard(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+            AppCard(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     state.description?.let {

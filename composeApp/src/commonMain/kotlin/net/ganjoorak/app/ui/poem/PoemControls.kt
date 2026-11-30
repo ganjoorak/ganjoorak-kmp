@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.poem
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -29,9 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +45,7 @@ import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PoetAvatar
+import net.ganjoorak.app.ui.components.playButtonShape
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 
 /** Height the floating bar takes at the bottom; poem lists pad their end by this much. */
@@ -184,7 +185,7 @@ private fun BoxScope.DesktopPoemFloatingControls(
 /** One floating group of the bar. */
 @Composable
 private fun Pill(content: @Composable RowScope.() -> Unit) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 4.dp) {
         Row(
             Modifier.height(BarHeight).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(0.dp),
@@ -221,8 +222,8 @@ private fun PlayCapsule(isPlaying: Boolean, onClick: () -> Unit, onLongClick: ()
     val content by animateColorAsState(if (isPlaying) colors.onPrimary else colors.onPrimaryContainer)
     Box(
         Modifier
-            .size(40.dp)
-            .clip(CircleShape)
+            .size(width = 52.dp, height = 40.dp)
+            .clip(playButtonShape(isPlaying))
             .background(container)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         contentAlignment = Alignment.Center,

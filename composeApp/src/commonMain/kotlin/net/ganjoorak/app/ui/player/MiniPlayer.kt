@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.player
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,7 +35,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -42,14 +42,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -61,6 +60,7 @@ import net.ganjoorak.app.data.Recitation
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.player.PlayerState
 import net.ganjoorak.app.platform.usesSideNavigation
+import net.ganjoorak.app.ui.components.playButtonShape
 import net.ganjoorak.app.util.toPersianDigits
 
 /** Whether the mini-player's recitation list is open. Hoisted so the poem play button can open it on long-press. */
@@ -97,10 +97,9 @@ fun MiniPlayer(player: PlayerController, onOpenPoem: (PoemRef) -> Unit, modifier
             val expanded = listHost.open && state.recitations.isNotEmpty()
             Surface(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                shape = if (expanded) RoundedCornerShape(28.dp) else RoundedCornerShape(percent = 50),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 8.dp,
-                tonalElevation = 1.dp,
+                shape = if (expanded) MaterialTheme.shapes.extraLarge else RoundedCornerShape(percent = 50),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 6.dp,
             ) {
                 Column {
                     AnimatedVisibility(visible = expanded) {
@@ -160,16 +159,12 @@ private fun PlayerBar(
         FilledIconButton(
             onClick = player::toggle,
             modifier = Modifier.size(playSize),
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = colors.onSurface,
-                contentColor = colors.surface,
-            ),
+            shape = playButtonShape(state.isPlaying),
         ) {
             if (state.isBuffering && state.isPlaying) {
                 CircularProgressIndicator(
                     strokeWidth = 2.dp,
-                    color = colors.surface,
+                    color = colors.onPrimary,
                     modifier = Modifier.size(18.dp),
                 )
             } else {
@@ -196,7 +191,6 @@ private fun PlayerBar(
             FilledTonalIconButton(
                 onClick = { settingsStore.update { it.copy(autoScrollWithAudio = false) } },
                 modifier = Modifier.size(iconSize),
-                shape = RoundedCornerShape(10.dp),
             ) { eye() }
         } else {
             IconButton(
@@ -288,9 +282,9 @@ internal fun RecitationQueue(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(MaterialTheme.shapes.medium)
                         .clickable { onSelect(recitation) }
-                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface)
+                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,

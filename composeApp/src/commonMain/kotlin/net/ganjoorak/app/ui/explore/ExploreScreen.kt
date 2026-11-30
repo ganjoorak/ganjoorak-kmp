@@ -1,8 +1,8 @@
 package net.ganjoorak.app.ui.explore
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Headphones
@@ -37,12 +36,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +61,7 @@ import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.data.PoemBlock
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.Poet
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.AppPageBar
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.AppPageHeader
@@ -172,7 +170,7 @@ fun ExploreScreen(onBack: (() -> Unit)? = null, onOpenPoem: (PoemRef) -> Unit, o
                 items(4, key = { "skeleton-$it" }) { index ->
                     Box(
                         Modifier.fillMaxWidth().height(if (index % 2 == 0) 180.dp else 140.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     )
                 }
@@ -191,16 +189,7 @@ fun ExploreScreen(onBack: (() -> Unit)? = null, onOpenPoem: (PoemRef) -> Unit, o
 
 @Composable
 private fun CardBox(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick),
-        content = content,
-    )
+    AppCard(modifier.fillMaxWidth(), onClick = onClick) { Box(content = content) }
 }
 
 /** Like a video thumbnail's duration chip, in the top corner. */
@@ -209,8 +198,8 @@ private fun BoxScope.Badge(content: @Composable () -> Unit) {
     Row(
         Modifier
             .align(Alignment.TopEnd)
-            .padding(7.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .padding(8.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f))
             .padding(horizontal = 7.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -248,7 +237,7 @@ private fun PoemCard(poem: Poem, onClick: () -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

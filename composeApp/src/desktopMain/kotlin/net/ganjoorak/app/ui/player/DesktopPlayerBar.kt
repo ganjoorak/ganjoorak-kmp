@@ -1,5 +1,6 @@
 package net.ganjoorak.app.ui.player
 
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Pause
@@ -36,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
+import net.ganjoorak.app.ui.components.playButtonShape
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.player.PlayerState
 
@@ -167,7 +166,6 @@ private fun DesktopPlayerBarRow(
                         FilledTonalIconButton(
                             onClick = { settingsStore.update { it.copy(autoScrollWithAudio = false) } },
                             modifier = Modifier.size(40.dp),
-                            shape = RoundedCornerShape(10.dp),
                         ) { eye() }
                     } else {
                         IconButton(
@@ -257,8 +255,8 @@ private fun DesktopPlayButton(
     val content by animateColorAsState(if (isPlaying) colors.onPrimary else colors.onPrimaryContainer)
     Box(
         Modifier
-            .size(48.dp)
-            .clip(CircleShape)
+            .size(width = 56.dp, height = 48.dp)
+            .clip(playButtonShape(isPlaying))
             .background(container)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         contentAlignment = Alignment.Center,
