@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -46,7 +47,7 @@ fun MessageBox(
 ) {
     Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            EmptyStateIcon(icon)
             Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             if (body != null) {
                 Text(
@@ -85,18 +86,20 @@ fun PoetAvatar(
     modifier: Modifier = Modifier,
     /** Receives the loaded image (for portrait-colour extraction); null when it fails. */
     onImageLoaded: ((Image) -> Unit)? = null,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
 ) {
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+            .background(container),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             name.take(1),
             style = if (size >= 64.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = content,
         )
         if (!imageUrl.isNullOrBlank()) {
             AsyncImage(
@@ -110,12 +113,24 @@ fun PoetAvatar(
     }
 }
 
+/** The large tonal badge that heads every empty and error state. */
+@Composable
+fun EmptyStateIcon(icon: ImageVector) {
+    TonalIcon(
+        icon,
+        size = 72.dp,
+        container = MaterialTheme.colorScheme.primaryContainer,
+        content = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+}
+
+/** A full-width section heading; same look as [SectionLabel], without the reading-width cap. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
     )
 }

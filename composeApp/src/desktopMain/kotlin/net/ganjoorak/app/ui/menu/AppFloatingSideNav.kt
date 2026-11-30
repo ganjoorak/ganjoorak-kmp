@@ -1,5 +1,6 @@
 package net.ganjoorak.app.ui.menu
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AutoStories
@@ -44,7 +44,6 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -59,6 +58,7 @@ import kotlinx.coroutines.launch
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PoetAvatar
+import net.ganjoorak.app.ui.components.playButtonShape
 import net.ganjoorak.app.ui.poem.LocalPoemChromeHost
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -241,7 +241,7 @@ private fun PoemRailActions(bottomPad: Dp, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainer,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
@@ -269,6 +269,7 @@ private fun PoemRailActions(bottomPad: Dp, modifier: Modifier = Modifier) {
                 if (poem.recitations.isNotEmpty()) {
                     FilledIconButton(
                         onClick = chrome.onPlay,
+                        shape = playButtonShape(chrome.isPlaying),
                         colors = if (chrome.isPlaying) {
                             IconButtonDefaults.filledIconButtonColors()
                         } else {

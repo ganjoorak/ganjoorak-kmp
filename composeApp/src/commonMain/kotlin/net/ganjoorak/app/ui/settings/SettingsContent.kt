@@ -1,8 +1,12 @@
 package net.ganjoorak.app.ui.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -32,10 +32,8 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,7 +53,9 @@ import net.ganjoorak.app.data.local.PoemFont
 import net.ganjoorak.app.data.local.ThemeMode
 import net.ganjoorak.app.platform.rememberNotificationPermissionRequester
 import net.ganjoorak.app.platform.rescheduleDailyPoemWork
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.SectionTitle
+import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.ui.poem.PoemBlockView
 import net.ganjoorak.app.ui.theme.fontFamilyFor
 import net.ganjoorak.app.ui.theme.fontLabel
@@ -75,176 +75,206 @@ fun SettingsContent() {
     val settings by store.settings.collectAsState()
     val uriHandler = LocalUriHandler.current
 
-    Column {
-        Card(
-            Modifier.fillMaxWidth().padding(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        ) {
+    Column(Modifier.padding(bottom = 8.dp)) {
+        AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Box(Modifier.padding(vertical = 16.dp)) {
                 PoemBlockView(SamplePreview, number = 1, sideBySide = false, activeVerse = null, onVerseClick = null)
             }
         }
 
-        SectionTitle("پوسته")
-        ChipRow(
-            options = listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.Paper, ThemeMode.System, ThemeMode.Dynamic),
-            selected = settings.theme,
-            label = {
-                when (it) {
-                    ThemeMode.Dark -> "تاریک"
-                    ThemeMode.Light -> "روشن"
-                    ThemeMode.Paper -> "کاغذی"
-                    ThemeMode.System -> "هماهنگ با دستگاه"
-                    ThemeMode.Dynamic -> "پویا — از والپیپر"
-                }
-            },
-            onSelect = { mode -> store.update { it.copy(theme = mode) } },
-        )
-
-        SectionTitle("قلم شعر")
-        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PoemFont.entries.forEach { font ->
-                FilterChip(
-                    selected = settings.poemFont == font,
-                    onClick = { store.update { it.copy(poemFont = font) } },
-                    label = { Text(fontLabel(font), style = TextStyle(fontFamily = fontFamilyFor(font))) },
-                )
-            }
-        }
-
-        SectionTitle("اندازهٔ متن شعر: ${(settings.fontScale * 100).roundToInt().toPersianDigits()}٪")
-        Slider(
-            value = settings.fontScale,
-            onValueChange = { value -> store.update { it.copy(fontScale = (value * 20).roundToInt() / 20f) } },
-            valueRange = 0.8f..1.6f,
-            steps = 15,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-
-        SectionTitle("چیدمان بیت‌ها")
-        ChipRow(
-            options = CoupletLayout.entries,
-            selected = settings.coupletLayout,
-            label = {
-                when (it) {
-                    CoupletLayout.Auto -> "خودکار"
-                    CoupletLayout.Stacked -> "زیر هم"
-                    CoupletLayout.SideBySide -> "دو ستونی"
-                }
-            },
-            onSelect = { layout -> store.update { it.copy(coupletLayout = layout) } },
-        )
-
-        SwitchRow("شمارهٔ بیت‌ها", settings.showVerseNumbers) { on -> store.update { it.copy(showVerseNumbers = on) } }
-        SwitchRow("دنبال کردن بیت‌ها هنگام خوانش", settings.autoScrollWithAudio) { on ->
-            store.update { it.copy(autoScrollWithAudio = on) }
-        }
-
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        SectionTitle("شعر روزانه")
-        Text(
-            "ویجت صفحهٔ اصلی و اعلان روزانه، هر روز یک شعر نشان می‌دهند.",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        ChipRow(
-            options = listOf(DailyPoemMode.Random, DailyPoemMode.Followed, DailyPoemMode.Poet),
-            selected = settings.dailyPoemMode,
-            label = {
-                when (it) {
-                    DailyPoemMode.Random -> "تصادفی از همه"
-                    DailyPoemMode.Followed -> "از شاعران دنبال‌شده"
-                    DailyPoemMode.Poet -> "شاعر مشخص"
-                }
-            },
-            onSelect = { mode -> store.update { it.copy(dailyPoemMode = mode) } },
-        )
-        if (settings.dailyPoemMode == DailyPoemMode.Poet) {
-            var pickerOpen by remember { mutableStateOf(false) }
-            SettingRow("شاعر", settings.dailyPoetName ?: "انتخاب شاعر") { pickerOpen = true }
-            if (pickerOpen) {
-                DailyPoetPickerDialog(
-                    onDismiss = { pickerOpen = false },
-                    onSelect = { poet ->
-                        store.update { it.copy(dailyPoetKey = poet.key, dailyPoetName = poet.name) }
-                        pickerOpen = false
-                    },
-                )
-            }
-        }
-        if (settings.dailyPoemMode == DailyPoemMode.Followed && settings.followedPoets.isEmpty()) {
-            Text(
-                "هنوز شاعری را دنبال نکرده‌اید؛ تا آن موقع شعر از همهٔ شاعران انتخاب می‌شود.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        val requestPermission = rememberNotificationPermissionRequester()
-        SwitchRow("اعلان روزانه", settings.dailyNotificationEnabled) { on ->
-            store.update { it.copy(dailyNotificationEnabled = on) }
-            if (on) {
-                requestPermission()
-                rescheduleDailyPoemWork()
-            }
-        }
-        if (settings.dailyNotificationEnabled) {
-            var timePickerOpen by remember { mutableStateOf(false) }
-            val timeLabel = "${settings.dailyNotificationHour.toPersianDigits()}:" +
-                settings.dailyNotificationMinute.toString().padStart(2, '0').toPersianDigits()
-            SettingRow("ساعت اعلان", timeLabel) { timePickerOpen = true }
-            if (timePickerOpen) {
-                DailyTimePickerDialog(
-                    initialHour = settings.dailyNotificationHour,
-                    initialMinute = settings.dailyNotificationMinute,
-                    onDismiss = { timePickerOpen = false },
-                    onConfirm = { hour, minute ->
-                        store.update { it.copy(dailyNotificationHour = hour, dailyNotificationMinute = minute) }
-                        rescheduleDailyPoemWork()
-                        timePickerOpen = false
-                    },
-                )
-            }
-            Text(
-                "اگر اعلان نمی‌رسد، اجازهٔ اعلان‌ها را در تنظیمات سیستم بررسی کنید.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        SettingsGroup("پوسته") {
+            ChipRow(
+                options = listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.Paper, ThemeMode.System, ThemeMode.Dynamic),
+                selected = settings.theme,
+                label = {
+                    when (it) {
+                        ThemeMode.Dark -> "تاریک"
+                        ThemeMode.Light -> "روشن"
+                        ThemeMode.Paper -> "کاغذی"
+                        ThemeMode.System -> "هماهنگ با دستگاه"
+                        ThemeMode.Dynamic -> "پویا — از والپیپر"
+                    }
+                },
+                onSelect = { mode -> store.update { it.copy(theme = mode) } },
             )
         }
 
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        SectionTitle("درباره")
-        Text(
-            "گنجورک ${APP_VERSION.toPersianDigits()} — خوانش شعر فارسی از گنجینهٔ گنجور",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        val updater = AppGraph.instance.updater
-        val updateState by updater.state.collectAsState()
-        val updateSubtitle = when (val s = updateState) {
-            UpdateStatus.Checking -> "در حال بررسی…"
-            UpdateStatus.UpToDate -> "به‌روز است"
-            is UpdateStatus.Available -> "نسخهٔ ${s.info.versionName.toPersianDigits()} در دسترس است"
-            is UpdateStatus.Downloading -> "در حال دانلود… ${(s.progress * 100).roundToInt().toPersianDigits()}٪"
-            is UpdateStatus.Downloaded -> "آمادهٔ نصب است"
-            UpdateStatus.Installing -> "در حال نصب…"
-            is UpdateStatus.NeedsPermission -> "اجازهٔ نصب لازم است"
-            is UpdateStatus.Failed -> "بررسی ناموفق بود"
-            UpdateStatus.Idle -> "نسخهٔ ${APP_VERSION.toPersianDigits()}"
+        SettingsGroup("قلم شعر") {
+            FlowRow(
+                Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PoemFont.entries.forEach { font ->
+                    TopicChip(
+                        label = fontLabel(font),
+                        active = settings.poemFont == font,
+                        onClick = { store.update { it.copy(poemFont = font) } },
+                        textStyle = TextStyle(fontFamily = fontFamilyFor(font)),
+                    )
+                }
+            }
         }
-        SettingRow("به‌روزرسانی برنامه", updateSubtitle) { updater.checkAsync(force = true) }
-        LinkRow("وب‌سایت گنجورک", "ganjoorak.ir") { uriHandler.openUri("https://ganjoorak.ir") }
-        LinkRow("گنجور", "اشعار و خوانش‌ها از ganjoor.net") { uriHandler.openUri("https://ganjoor.net") }
-        LinkRow("کد منبع", "github.com/hadi7546/ganjoorak") { uriHandler.openUri("https://github.com/hadi7546/ganjoorak") }
+
+        SettingsGroup("خواندن") {
+            SettingLabel("اندازهٔ متن شعر", "${(settings.fontScale * 100).roundToInt().toPersianDigits()}٪")
+            Slider(
+                value = settings.fontScale,
+                onValueChange = { value -> store.update { it.copy(fontScale = (value * 20).roundToInt() / 20f) } },
+                valueRange = 0.8f..1.6f,
+                steps = 15,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            SettingLabel("چیدمان بیت‌ها")
+            ChipRow(
+                options = CoupletLayout.entries,
+                selected = settings.coupletLayout,
+                label = {
+                    when (it) {
+                        CoupletLayout.Auto -> "خودکار"
+                        CoupletLayout.Stacked -> "زیر هم"
+                        CoupletLayout.SideBySide -> "دو ستونی"
+                    }
+                },
+                onSelect = { layout -> store.update { it.copy(coupletLayout = layout) } },
+            )
+            Box(Modifier.height(8.dp))
+            SwitchRow("شمارهٔ بیت‌ها", settings.showVerseNumbers) { on -> store.update { it.copy(showVerseNumbers = on) } }
+            SwitchRow("دنبال کردن بیت‌ها هنگام خوانش", settings.autoScrollWithAudio) { on ->
+                store.update { it.copy(autoScrollWithAudio = on) }
+            }
+        }
+
+        SettingsGroup("شعر روزانه") {
+            Text(
+                "ویجت صفحهٔ اصلی و اعلان روزانه، هر روز یک شعر نشان می‌دهند.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            )
+            ChipRow(
+                options = listOf(DailyPoemMode.Random, DailyPoemMode.Followed, DailyPoemMode.Poet),
+                selected = settings.dailyPoemMode,
+                label = {
+                    when (it) {
+                        DailyPoemMode.Random -> "تصادفی از همه"
+                        DailyPoemMode.Followed -> "از شاعران دنبال‌شده"
+                        DailyPoemMode.Poet -> "شاعر مشخص"
+                    }
+                },
+                onSelect = { mode -> store.update { it.copy(dailyPoemMode = mode) } },
+            )
+            if (settings.dailyPoemMode == DailyPoemMode.Poet) {
+                var pickerOpen by remember { mutableStateOf(false) }
+                SettingRow("شاعر", settings.dailyPoetName ?: "انتخاب شاعر") { pickerOpen = true }
+                if (pickerOpen) {
+                    DailyPoetPickerDialog(
+                        onDismiss = { pickerOpen = false },
+                        onSelect = { poet ->
+                            store.update { it.copy(dailyPoetKey = poet.key, dailyPoetName = poet.name) }
+                            pickerOpen = false
+                        },
+                    )
+                }
+            }
+            if (settings.dailyPoemMode == DailyPoemMode.Followed && settings.followedPoets.isEmpty()) {
+                Text(
+                    "هنوز شاعری را دنبال نکرده‌اید؛ تا آن موقع شعر از همهٔ شاعران انتخاب می‌شود.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            Box(Modifier.height(8.dp))
+            val requestPermission = rememberNotificationPermissionRequester()
+            SwitchRow("اعلان روزانه", settings.dailyNotificationEnabled) { on ->
+                store.update { it.copy(dailyNotificationEnabled = on) }
+                if (on) {
+                    requestPermission()
+                    rescheduleDailyPoemWork()
+                }
+            }
+            if (settings.dailyNotificationEnabled) {
+                var timePickerOpen by remember { mutableStateOf(false) }
+                val timeLabel = "${settings.dailyNotificationHour.toPersianDigits()}:" +
+                    settings.dailyNotificationMinute.toString().padStart(2, '0').toPersianDigits()
+                SettingRow("ساعت اعلان", timeLabel) { timePickerOpen = true }
+                if (timePickerOpen) {
+                    DailyTimePickerDialog(
+                        initialHour = settings.dailyNotificationHour,
+                        initialMinute = settings.dailyNotificationMinute,
+                        onDismiss = { timePickerOpen = false },
+                        onConfirm = { hour, minute ->
+                            store.update { it.copy(dailyNotificationHour = hour, dailyNotificationMinute = minute) }
+                            rescheduleDailyPoemWork()
+                            timePickerOpen = false
+                        },
+                    )
+                }
+                Text(
+                    "اگر اعلان نمی‌رسد، اجازهٔ اعلان‌ها را در تنظیمات سیستم بررسی کنید.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        SettingsGroup("درباره") {
+            Text(
+                "گنجورک ${APP_VERSION.toPersianDigits()} — خوانش شعر فارسی از گنجینهٔ گنجور",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+            val updater = AppGraph.instance.updater
+            val updateState by updater.state.collectAsState()
+            val updateSubtitle = when (val s = updateState) {
+                UpdateStatus.Checking -> "در حال بررسی…"
+                UpdateStatus.UpToDate -> "به‌روز است"
+                is UpdateStatus.Available -> "نسخهٔ ${s.info.versionName.toPersianDigits()} در دسترس است"
+                is UpdateStatus.Downloading -> "در حال دانلود… ${(s.progress * 100).roundToInt().toPersianDigits()}٪"
+                is UpdateStatus.Downloaded -> "آمادهٔ نصب است"
+                UpdateStatus.Installing -> "در حال نصب…"
+                is UpdateStatus.NeedsPermission -> "اجازهٔ نصب لازم است"
+                is UpdateStatus.Failed -> "بررسی ناموفق بود"
+                UpdateStatus.Idle -> "نسخهٔ ${APP_VERSION.toPersianDigits()}"
+            }
+            SettingRow("به‌روزرسانی برنامه", updateSubtitle) { updater.checkAsync(force = true) }
+            LinkRow("وب‌سایت گنجورک", "ganjoorak.ir") { uriHandler.openUri("https://ganjoorak.ir") }
+            LinkRow("گنجور", "اشعار و خوانش‌ها از ganjoor.net") { uriHandler.openUri("https://ganjoor.net") }
+            LinkRow("کد منبع", "github.com/hadi7546/ganjoorak") { uriHandler.openUri("https://github.com/hadi7546/ganjoorak") }
+        }
+    }
+}
+
+/** One titled group of settings on a rounded card. */
+@Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    SectionTitle(title)
+    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(vertical = 12.dp), content = content)
+    }
+}
+
+@Composable
+private fun SettingLabel(title: String, value: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (value != null) {
+            Text(value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
     }
 }
 
 @Composable
 private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         options.forEach { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+            TopicChip(label(option), active = option == selected, onClick = { onSelect(option) })
         }
     }
 }
@@ -252,7 +282,7 @@ private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onS
 @Composable
 private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

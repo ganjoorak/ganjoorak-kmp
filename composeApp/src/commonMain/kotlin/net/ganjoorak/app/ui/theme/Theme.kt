@@ -15,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -163,9 +164,9 @@ private val PaperColors = lightColorScheme(
 // Expressive shape scale (material3 1.9.0): only the five classic slots are
 // settable — the public Shapes constructor takes extraSmall/small/medium/
 // large/extraLarge; largeIncreased/extraLargeIncreased/extraExtraLarge exist
-// only as internal defaults (20/32/48dp). extraLarge is 28dp (the
-// expressive value) instead of the old 20dp. Only corners change; sizes and
-// padding stay put.
+// only as internal defaults (20/32/48dp). The scale is stepped evenly up to
+// the expressive 28dp extraLarge, so cards (large) and sheets (extraLarge)
+// read as one family. Only corners change; sizes and padding stay put.
 
 /**
  * The floating-pill palette (Twine's ReaderActionPill, Hadi 2026-11-29): the
@@ -188,6 +189,9 @@ data class PillColors(
     val innerInactive: Color,
     val innerActive: Color,
     val innerActiveContent: Color,
+    /** The pill's one high-emphasis fill (the play button, the progress ring): the dark scheme's primary, so it is the lightest tone on the pill. */
+    val accent: Color,
+    val onAccent: Color,
     val border: Color,
     /** The saved-heart red — the dark scheme's error, light enough to read on the dark container (the light scheme's error is too dark on it). */
     val error: Color,
@@ -201,15 +205,17 @@ val LocalPillColors = staticCompositionLocalOf {
         innerInactive = DarkColors.surfaceContainerHighest,
         innerActive = DarkColors.primaryContainer,
         innerActiveContent = DarkColors.onPrimaryContainer,
+        accent = DarkColors.primary,
+        onAccent = DarkColors.onPrimary,
         border = DarkColors.outlineVariant,
         error = DarkColors.error,
     )
 }
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(14.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
@@ -261,13 +267,13 @@ fun fontFamilyFor(font: PoemFont): FontFamily = FontFamily(
 private fun Typography.withFont(font: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = font),
     displayMedium = displayMedium.copy(fontFamily = font),
-    displaySmall = displaySmall.copy(fontFamily = font),
-    headlineLarge = headlineLarge.copy(fontFamily = font),
-    headlineMedium = headlineMedium.copy(fontFamily = font),
-    headlineSmall = headlineSmall.copy(fontFamily = font),
-    titleLarge = titleLarge.copy(fontFamily = font),
-    titleMedium = titleMedium.copy(fontFamily = font),
-    titleSmall = titleSmall.copy(fontFamily = font),
+    displaySmall = displaySmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineLarge = headlineLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineMedium = headlineMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineSmall = headlineSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleLarge = titleLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleMedium = titleMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleSmall = titleSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
     bodyLarge = bodyLarge.copy(fontFamily = font),
     bodyMedium = bodyMedium.copy(fontFamily = font),
     bodySmall = bodySmall.copy(fontFamily = font),

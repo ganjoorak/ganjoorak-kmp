@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.search
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
@@ -7,7 +9,6 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.data.PoetSource
@@ -19,7 +20,7 @@ import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.util.normalizeForSearch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.SegmentedSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +39,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
@@ -46,16 +46,13 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,23 +102,15 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
             AppPageBar("جست‌وجو", scrolled = false, onBack = onBack)
             AppPageHeader("جست‌وجو", "شاعر، مصرع یا یک واژه؛ در گنجور، اکولالیا و شاعران محلی.")
             Column(Modifier.widthIn(max = 840.dp).padding(horizontal = 16.dp)) {
-                OutlinedTextField(
+                SearchField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
-                    singleLine = true,
-                    placeholder = { Text(if (state.mode == SearchMode.Text) "نام شاعر، مصرع یا واژه…" else "موضوع یا حال‌وهوای شعر…") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = { vm.onQueryChange("") }) { Icon(Icons.Filled.Clear, contentDescription = "پاک کردن") }
-                        }
-                    },
+                    placeholder = if (state.mode == SearchMode.Text) "نام شاعر، مصرع یا واژه…" else "موضوع یا حال‌وهوای شعر…",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
                         vm.saveRecent()
                         focus.clearFocus()
                     }),
-                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(

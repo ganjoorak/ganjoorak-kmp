@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.profile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Button
@@ -20,11 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +38,7 @@ import net.ganjoorak.app.data.account.Quote
 import net.ganjoorak.app.data.account.QuotesPage
 import net.ganjoorak.app.data.account.formatStoryTime
 import net.ganjoorak.app.data.account.poemRef
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
 
 /**
@@ -138,7 +137,7 @@ private fun QuoteCard(quote: Quote, canDelete: Boolean, onOpen: () -> Unit, onDe
     var busy by remember(quote.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val poemStyle = LocalPoemStyle.current
-    BorderedCard(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 quote.lines.forEach { line ->

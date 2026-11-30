@@ -1,40 +1,35 @@
 package net.ganjoorak.app.ui.profile
 
-import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.ganjoorak.app.AppGraph
@@ -42,8 +37,9 @@ import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.SavedPoem
 import net.ganjoorak.app.ui.components.AppPage
 import net.ganjoorak.app.ui.components.AppRow
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.LocalAppActions
+import net.ganjoorak.app.ui.components.TonalIcon
 import net.ganjoorak.app.ui.stories.StoriesRow
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -78,19 +74,24 @@ fun ProfileScreen(
             IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "تنظیمات") }
         },
         headerExtra = {
-            BorderedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AppCard(
+                Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.size(28.dp)) }
+                        TonalIcon(
+                            Icons.Filled.Person,
+                            size = 64.dp,
+                            container = MaterialTheme.colorScheme.primary,
+                            content = MaterialTheme.colorScheme.onPrimary,
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 user?.displayName?.ifBlank { user.username } ?: "خوانندهٔ گنجورک",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
                             )
                             Text(
                                 if (user != null) {
@@ -99,14 +100,18 @@ fun ProfileScreen(
                                     "${saved.size.toPersianDigits()} پسندیده · ${settings.followedPoets.size.toPersianDigits()} شاعر مورد علاقه"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             )
                         }
                     }
                     if (user == null) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { onOpenLogin(true) }, modifier = Modifier.weight(1f)) { Text("ساخت حساب") }
-                            OutlinedButton(onClick = { onOpenLogin(false) }, modifier = Modifier.weight(1f)) { Text("ورود") }
+                            FilledTonalButton(
+                                onClick = { onOpenLogin(false) },
+                                colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                                modifier = Modifier.weight(1f),
+                            ) { Text("ورود") }
                         }
                     } else {
                         TextButton(onClick = { scope.launch { graph.accounts.logOut() } }) { Text("خروج از حساب") }
@@ -154,7 +159,7 @@ fun ProfileScreen(
             AppRow(
                 title = "شاعران مورد علاقه",
                 meta = settings.followedPoets.takeIf { it.isNotEmpty() }?.joinToString("، ") { it.name } ?: "هنوز شاعری به علاقه‌مندی‌ها اضافه نکرده‌اید",
-                leading = { Icon(Icons.Filled.HowToReg, contentDescription = null) },
+                leading = { TonalIcon(Icons.Filled.HowToReg) },
                 trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null) },
                 onClick = onOpenFollowing,
                 modifier = Modifier.fillMaxWidth(),
@@ -170,7 +175,7 @@ private fun LazyListScope.section(title: String, action: Pair<String, () -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             if (action != null) {
                 TextButton(onClick = action.second) {
                     Text(action.first)

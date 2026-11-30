@@ -86,9 +86,10 @@ fun PoemHeader(
             Text(
                 poem.poetName,
                 style = MaterialTheme.typography.labelLarge,
-                color = muted,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .then(if (poetClick != null) Modifier.clickable(onClick = poetClick) else Modifier)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             )
@@ -99,7 +100,7 @@ fun PoemHeader(
                     style = MaterialTheme.typography.labelMedium,
                     color = muted,
                     modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .then(if (onCategoryClick != null && crumb.id > 0) Modifier.clickable { onCategoryClick(crumb) } else Modifier)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 )

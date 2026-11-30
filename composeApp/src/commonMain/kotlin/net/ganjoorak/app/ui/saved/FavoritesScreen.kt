@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.saved
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,10 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
@@ -43,6 +43,7 @@ import net.ganjoorak.app.data.PoetKey
 import net.ganjoorak.app.data.PoetSource
 import net.ganjoorak.app.data.SavedPoem
 import net.ganjoorak.app.ui.components.AppPage
+import net.ganjoorak.app.ui.components.TonalIcon
 import net.ganjoorak.app.ui.components.AppRow
 import net.ganjoorak.app.ui.components.AppTabs
 import net.ganjoorak.app.ui.components.MessageBox
@@ -285,7 +286,7 @@ private fun poetsContent(
         AppRow(
             title = "پیدا کردن شاعر تازه",
             meta = "فهرست همهٔ شاعران با جست‌وجو",
-            leading = { Icon(Icons.Filled.PersonAdd, contentDescription = null) },
+            leading = { TonalIcon(Icons.Filled.PersonAdd) },
             trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null) },
             onClick = onOpenPoets,
             modifier = Modifier.fillMaxWidth(),
@@ -293,7 +294,7 @@ private fun poetsContent(
         AppRow(
             title = "ویرایش گروهی",
             meta = "انتخاب چند شاعر یکجا",
-            leading = { Icon(Icons.Filled.Tune, contentDescription = null) },
+            leading = { TonalIcon(Icons.Filled.Tune) },
             trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null) },
             onClick = onEditFollowing,
             modifier = Modifier.fillMaxWidth(),

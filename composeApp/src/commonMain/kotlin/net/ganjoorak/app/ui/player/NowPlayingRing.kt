@@ -64,7 +64,7 @@ fun NowPlayingRing(
     val state by player.state.collectAsState()
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
-    val ringColor = pill.content
+    val ringColor = pill.accent
     val trackColor = pill.contentVariant.copy(alpha = RING_TRACK_ALPHA)
     val openLabel = "باز کردن پخش‌کننده"
     val stopLabel = "توقف خوانش"
@@ -118,7 +118,7 @@ fun NowPlayingRing(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            PoetAvatar(state.poetName, state.poetImageUrl, ARTWORK_SIZE)
+            PoetAvatar(state.poetName, state.poetImageUrl, ARTWORK_SIZE, container = pill.innerInactive, content = pill.content)
             if (state.isBuffering) {
                 Box(Modifier.requiredSize(ARTWORK_SIZE).background(SCRIM))
                 CircularProgressIndicator(
@@ -132,7 +132,7 @@ fun NowPlayingRing(
 }
 
 private val SCRIM = Color.Black.copy(alpha = 0.45f)
-private val ARTWORK_SIZE = 36.dp
-private val SLOT_SIZE = 42.dp
-private val RING_STROKE_WIDTH = 2.dp
-private const val RING_TRACK_ALPHA = 0.3f
+private val ARTWORK_SIZE = 34.dp
+private val SLOT_SIZE = 46.dp
+private val RING_STROKE_WIDTH = 3.dp
+private const val RING_TRACK_ALPHA = 0.25f

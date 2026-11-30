@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.poets
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateContentSize
@@ -13,14 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
@@ -34,12 +34,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +57,9 @@ import net.ganjoorak.app.data.PoetDetail
 import net.ganjoorak.app.data.PoetSource
 import net.ganjoorak.app.platform.shareText
 import net.ganjoorak.app.ui.components.AppPage
+import net.ganjoorak.app.ui.components.TonalIcon
 import net.ganjoorak.app.ui.components.AppRow
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
@@ -171,7 +170,7 @@ private fun PoetHero(
     val portraitContainer = remember(portraitImage, colors) {
         portraitImage?.let { dominantColor(it) }?.let { portraitContainerColor(it, colors) }
     }
-    BorderedCard(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 PoetAvatar(poet.name, poet.imageUrl, 88.dp, onImageLoaded = { portraitImage = it })
@@ -197,8 +196,8 @@ private fun PoetHero(
                             Modifier.weight(1f).clip(MaterialTheme.shapes.medium).background(portraitContainer ?: colors.surfaceContainerHigh).padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onPrimaryContainer)
+                            Text(value, style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
                         }
                     }
                 }
@@ -273,7 +272,7 @@ fun LazyListScope.categoryItems(
     items(categories, key = { "c${it.id}" }) { category ->
         AppRow(
             title = category.title,
-            leading = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            leading = { TonalIcon(Icons.AutoMirrored.Filled.MenuBook) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (onDownloadBook != null) {

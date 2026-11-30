@@ -1,6 +1,6 @@
 package net.ganjoorak.app.ui.poets
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +33,7 @@ import net.ganjoorak.app.data.offline.OfflineItemKind
 import net.ganjoorak.app.data.offline.OfflineJob
 import net.ganjoorak.app.ui.components.AppPage
 import net.ganjoorak.app.ui.components.AppRow
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.SectionLabel
 import net.ganjoorak.app.util.toPersianDigits
 import kotlin.math.roundToInt
@@ -178,7 +177,7 @@ fun OfflineLibraryEntry(onOpen: () -> Unit) {
         count == 0 -> "هنوز کتابی برای خواندن آفلاین ذخیره نشده است."
         else -> "${count.toPersianDigits()} مورد · ${persianByteSize(items.sumOf { it.bytes })}".trimEnd(' ', '·')
     }
-    BorderedCard(Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
+    AppCard(Modifier.fillMaxWidth().widthIn(max = 720.dp)) {
         AppRow(
             title = "آفلاین",
             meta = meta,
