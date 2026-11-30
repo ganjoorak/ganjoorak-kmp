@@ -43,6 +43,7 @@ import net.ganjoorak.app.ui.explore.ExploreScreen
 import net.ganjoorak.app.ui.feed.FeedScreen
 import net.ganjoorak.app.ui.menu.AppLayoutChrome
 import net.ganjoorak.app.ui.menu.AppMenu
+import net.ganjoorak.app.ui.menu.nowPlayingStripVisible
 import net.ganjoorak.app.ui.menu.BottomBarHideState
 import net.ganjoorak.app.ui.menu.FeedPoetsSheet
 import net.ganjoorak.app.ui.menu.LocalBottomBarHideState
@@ -186,7 +187,7 @@ private fun AppShell() {
         LocalRecitationListHost provides recitationListHost,
         LocalBottomBarHideState provides bottomBarHideState,
         LocalPersistentNavPadding provides PaddingValues(
-            bottom = if (usesSideNavigation) 0.dp else persistentBottomReserve(),
+            bottom = if (usesSideNavigation) 0.dp else persistentBottomReserve(nowPlayingStripVisible(poemChromeHost)),
         ),
     ) {
         AppLayoutChrome(

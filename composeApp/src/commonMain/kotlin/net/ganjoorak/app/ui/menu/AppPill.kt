@@ -1,38 +1,38 @@
-// The phone's one bottom pill, after Twine's ReaderActionPill
-// (reader/ui/ReaderViewBottomBar.kt, github.com/msasikanth/twine, GPL-3.0):
-// a wrap-content dark pill that changes shape in place instead of stacking
-// panels. The menu button is always there. A poem on screen adds like, share
-// and the poet; a poem with a recitation adds the play toggle; while a
-// recitation is loaded the pill becomes Twine's mini-player — the portrait
-// ring and the play/pause toggle next to the menu — and like / share / poet
-// slide away.
+// The phone's one bottom panel, after Twine's reader panel
+// (reader/ui/ReaderScreen.kt + ReaderViewBottomBar.kt, github.com/msasikanth/twine,
+// GPL-3.0): the action pill — menu, and with a poem on screen like, share
+// and the poet — and, docked on top of it, Twine's now-playing strip. The
+// strip shows while a recitation is loaded and, when the poem on screen has
+// a recitation, to offer it; the play button lives there, above the menu,
+// never in the action row.
 
 package net.ganjoorak.app.ui.menu
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,13 +46,13 @@ import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.components.PillBarSlotWidth
 import net.ganjoorak.app.ui.components.PillIconButton
 import net.ganjoorak.app.ui.components.PillItemButton
-import net.ganjoorak.app.ui.components.PillShape
+import net.ganjoorak.app.ui.components.PillPanelShape
 import net.ganjoorak.app.ui.components.PillSizeSpringSpec
-import net.ganjoorak.app.ui.components.PillToggleButton
 import net.ganjoorak.app.ui.components.PoetAvatar
-import net.ganjoorak.app.ui.player.NowPlayingRing
+import net.ganjoorak.app.ui.player.NowPlayingStrip
 import net.ganjoorak.app.ui.poem.LocalPoemChromeHost
 import net.ganjoorak.app.ui.poem.PoemChrome
+import net.ganjoorak.app.ui.poem.PoemChromeHost
 import net.ganjoorak.app.ui.theme.LocalPillColors
 
 private val ItemEnter = fadeIn(tween(durationMillis = 180, delayMillis = 60)) +
@@ -61,6 +61,20 @@ private val ItemEnter = fadeIn(tween(durationMillis = 180, delayMillis = 60)) +
 private val ItemExit = fadeOut(tween(durationMillis = 100)) +
     shrinkHorizontally(animationSpec = PillSizeSpringSpec, shrinkTowards = Alignment.Start)
 
+private val StripEnter = fadeIn(tween(durationMillis = 180, delayMillis = 60)) +
+    expandVertically(animationSpec = PillSizeSpringSpec, expandFrom = Alignment.Bottom)
+
+private val StripExit = fadeOut(tween(durationMillis = 100)) +
+    shrinkVertically(animationSpec = PillSizeSpringSpec, shrinkTowards = Alignment.Bottom)
+
+/** Whether [AppPill] shows its now-playing strip; the shell reserves its height under content then. */
+@Composable
+fun nowPlayingStripVisible(host: PoemChromeHost): Boolean {
+    val state by AppGraph.instance.player.state.collectAsState()
+    val chrome = host.current
+    return state.isActive || (chrome != null && chrome.poem.recitations.isNotEmpty())
+}
+
 @Composable
 fun AppPill(
     onOpenMenu: () -> Unit,
@@ -68,87 +82,98 @@ fun AppPill(
     modifier: Modifier = Modifier,
 ) {
     val player = AppGraph.instance.player
-    val playerState by player.state.collectAsState()
-    val isActive by remember { derivedStateOf { playerState.isActive } }
-    val isPlaying by remember { derivedStateOf { playerState.isPlaying } }
-
-    val published = LocalPoemChromeHost.current.current
+    val state by player.state.collectAsState()
+    val host = LocalPoemChromeHost.current
+    val published = host.current
     var lastChrome by remember { mutableStateOf<PoemChrome?>(null) }
     if (published != null) lastChrome = published
     val chrome = published ?: lastChrome
-
-    val hasPoem = published != null
-    val canPlayPoem = published != null && published.poem.recitations.isNotEmpty()
-    val showToggle = isActive || canPlayPoem
-    val showActions = hasPoem && !isActive
+    val showStrip = nowPlayingStripVisible(host)
     val pill = LocalPillColors.current
 
     Surface(
         modifier = modifier,
-        shape = PillShape,
+        shape = PillPanelShape,
         color = pill.container,
         contentColor = pill.content,
         shadowElevation = 16.dp,
         border = BorderStroke(1.dp, pill.border),
     ) {
-        Row(
-            Modifier
-                .wrapContentWidth()
-                .height(PillBarHeight)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier.animateContentSize(PillSizeSpringSpec),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PillIconButton("منو", Icons.Filled.Menu, onOpenMenu, minWidth = PillBarSlotWidth)
-
-            AnimatedVisibility(visible = isActive, enter = ItemEnter, exit = ItemExit) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
-                    NowPlayingRing(player = player, onOpen = onOpenPlayer)
+            AnimatedVisibility(visible = showStrip, enter = StripEnter, exit = StripExit) {
+                if (state.isActive) {
+                    NowPlayingStrip(
+                        poetName = state.poetName,
+                        poetImageUrl = state.poetImageUrl,
+                        label = listOf(state.poemTitle, state.recitation?.artist.orEmpty())
+                            .filter { it.isNotBlank() }
+                            .joinToString(" • ")
+                            .ifBlank { "در حال پخش" },
+                        isPlaying = state.isPlaying,
+                        isBuffering = state.isBuffering,
+                        progress = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f,
+                        onOpenClick = onOpenPlayer,
+                        onPlayPauseClick = player::toggle,
+                        onPlayPauseLongClick = onOpenPlayer,
+                        onStopClick = player::stop,
+                    )
+                } else if (chrome != null) {
+                    val reciter = chrome.poem.recitations.firstOrNull()?.artist.orEmpty()
+                    NowPlayingStrip(
+                        poetName = chrome.poem.poetName,
+                        poetImageUrl = chrome.poem.poetImageUrl,
+                        label = if (reciter.isBlank()) "پخش خوانش" else "پخش خوانش • $reciter",
+                        isPlaying = false,
+                        isBuffering = false,
+                        progress = null,
+                        onOpenClick = chrome.onPlay,
+                        onPlayPauseClick = chrome.onPlay,
+                        onPlayPauseLongClick = chrome.onPlayLongPress,
+                        onStopClick = null,
+                    )
                 }
             }
 
-            AnimatedVisibility(visible = showToggle, enter = ItemEnter, exit = ItemExit) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
-                    if (isActive) {
-                        PillToggleButton(
-                            label = if (isPlaying) "توقف" else "پخش",
-                            icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            onClick = player::toggle,
-                            active = isPlaying,
-                        )
-                    } else {
-                        PillToggleButton(
-                            label = "پخش خوانش",
-                            icon = Icons.Filled.PlayArrow,
-                            onClick = { chrome?.onPlay?.invoke() },
-                            onLongClick = { chrome?.onPlayLongPress?.invoke() },
-                            active = false,
-                        )
-                    }
-                }
-            }
+            // While the strip shows, the row spans the panel so the strip's
+            // play button sits right above the menu and stop above the poet.
+            Row(
+                Modifier
+                    .then(if (showStrip) Modifier.widthIn(max = 332.dp).fillMaxWidth() else Modifier.wrapContentWidth())
+                    .height(PillBarHeight)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PillIconButton("منو", Icons.Filled.Menu, onOpenMenu, minWidth = PillBarSlotWidth)
 
-            AnimatedVisibility(visible = showActions, enter = ItemEnter, exit = ItemExit) {
-                if (chrome != null) {
-                    Row(
-                        Modifier.padding(start = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        PillIconButton(
-                            if (chrome.isSaved) "حذف از پسندیده‌ها" else "پسندیدن",
-                            if (chrome.isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            chrome.onToggleSave,
-                            tint = if (chrome.isSaved) pill.error else null,
-                            minWidth = PillBarSlotWidth,
-                        )
-                        PillIconButton("هم‌رسانی", Icons.Filled.Share, chrome.onShare, minWidth = PillBarSlotWidth)
-                        val key = chrome.poem.poetKey
-                        val openPoet = chrome.onOpenPoet
-                        if (key != null && openPoet != null) {
-                            PillItemButton(onClick = { openPoet(key) }, description = chrome.poem.poetName, minWidth = PillBarSlotWidth) {
-                                PoetAvatar(chrome.poem.poetName, chrome.poem.poetImageUrl, 30.dp, container = pill.innerInactive, content = pill.content)
+                AnimatedVisibility(
+                    visible = published != null,
+                    enter = ItemEnter,
+                    exit = ItemExit,
+                    modifier = if (showStrip) Modifier.weight(1f) else Modifier,
+                ) {
+                    if (chrome != null) {
+                        Row(
+                            Modifier.padding(start = 8.dp).then(if (showStrip) Modifier.fillMaxWidth() else Modifier),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = if (showStrip) Arrangement.SpaceBetween else Arrangement.spacedBy(8.dp),
+                        ) {
+                            PillIconButton(
+                                if (chrome.isSaved) "حذف از پسندیده‌ها" else "پسندیدن",
+                                if (chrome.isSaved) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                chrome.onToggleSave,
+                                tint = if (chrome.isSaved) pill.error else null,
+                                minWidth = PillBarSlotWidth,
+                            )
+                            PillIconButton("هم‌رسانی", Icons.Filled.Share, chrome.onShare, minWidth = PillBarSlotWidth)
+                            val key = chrome.poem.poetKey
+                            val openPoet = chrome.onOpenPoet
+                            if (key != null && openPoet != null) {
+                                PillItemButton(onClick = { openPoet(key) }, description = chrome.poem.poetName, minWidth = PillBarSlotWidth) {
+                                    PoetAvatar(chrome.poem.poetName, chrome.poem.poetImageUrl, 30.dp, container = pill.innerInactive, content = pill.content)
+                                }
                             }
                         }
                     }

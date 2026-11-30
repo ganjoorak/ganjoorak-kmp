@@ -21,6 +21,7 @@ import net.ganjoorak.app.platform.isDesktop
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
+import net.ganjoorak.app.ui.player.NowPlayingStripHeight
 import net.ganjoorak.app.ui.player.PlayerSheet
 
 /** Gap between the pill and the bottom edge, above the system gesture bar. */
@@ -31,18 +32,20 @@ private val ContentClearance = 8.dp
 
 /**
  * Space the shell reserves under content for the floating pill: pill height
- * + bottom margin + the navigation-bars inset (+ a little clearance). Screens
- * read it through [LocalPersistentNavPadding], so no verse or list item is
- * ever hidden behind the pill.
+ * (+ the now-playing strip while it shows) + bottom margin + the
+ * navigation-bars inset (+ a little clearance). Screens read it through
+ * [LocalPersistentNavPadding], so no verse or list item is ever hidden
+ * behind the pill.
  */
 @Composable
-fun floatingNavBottomReserve(): Dp {
+fun floatingNavBottomReserve(stripVisible: Boolean): Dp {
     val navBars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return PillBarHeight + FloatingNavBottomMargin + navBars + ContentClearance
+    val strip = if (stripVisible) NowPlayingStripHeight else 0.dp
+    return PillBarHeight + strip + FloatingNavBottomMargin + navBars + ContentClearance
 }
 
 @Composable
-fun persistentBottomReserve(): Dp = floatingNavBottomReserve()
+fun persistentBottomReserve(stripVisible: Boolean): Dp = floatingNavBottomReserve(stripVisible)
 
 /**
  * Phone (and the desktop `GANJOORAK_NAV=bar` QA hook): the content fills the
@@ -51,7 +54,7 @@ fun persistentBottomReserve(): Dp = floatingNavBottomReserve()
  * slides down on scroll and returns on scroll up ([BottomBarScrollBehavior],
  * copied verbatim from Twine, through [LocalBottomBarHideState]); while a
  * recitation is loaded it never hides, so the player stays reachable. The
- * full player opens as a sheet from the pill's ring.
+ * full player opens as a sheet from the pill's now-playing strip.
  */
 @Composable
 fun PhoneAppChrome(
@@ -77,6 +80,7 @@ fun PhoneAppChrome(
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { translationY = -behavior.state.heightOffset }
                 .onSizeChanged { hideState.setChromeHeightPx(it.height.toFloat()) }
+                .padding(horizontal = 12.dp)
                 .padding(bottom = if (isDesktop) 16.dp else FloatingNavBottomMargin + navBarsBottom),
         )
         PlayerSheet(onOpenPoem = onOpenPoem)
