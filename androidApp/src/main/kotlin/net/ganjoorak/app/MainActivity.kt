@@ -21,8 +21,12 @@ class MainActivity : ComponentActivity() {
         handlePoemIntent(intent)
     }
 
-    /** A widget / notification tap carries the poem to open; the shell consumes it once. */
+    /**
+     * A widget / notification tap carries the poem to open, and the website's
+     * /app-login a `ganjoorak://login?code=` link; the shell consumes each once.
+     */
     private fun handlePoemIntent(intent: Intent?) {
+        intent?.dataString?.let { if (PendingAppLogin.openLink(it)) return }
         intent?.poemRefOrNull()?.let { PendingDeepLink.open(it) }
     }
 }
