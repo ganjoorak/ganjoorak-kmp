@@ -20,9 +20,7 @@ import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.platform.isDesktop
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PillBarHeight
-import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.NowPlayingStripHeight
-import net.ganjoorak.app.ui.player.PlayerSheet
 
 /** Gap between the pill and the bottom edge, above the system gesture bar. */
 val FloatingNavBottomMargin = 12.dp
@@ -53,8 +51,8 @@ fun persistentBottomReserve(stripVisible: Boolean): Dp = floatingNavBottomReserv
  * [AppPill]. Destinations live in the menu sheet the pill opens. The pill
  * slides down on scroll and returns on scroll up ([BottomBarScrollBehavior],
  * copied verbatim from Twine, through [LocalBottomBarHideState]); while a
- * recitation is loaded it never hides, so the player stays reachable. The
- * full player opens as a sheet from the pill's now-playing strip.
+ * recitation is loaded it never hides, so the player stays reachable. Tapping
+ * the reciter's name grows this pill into the player.
  */
 @Composable
 fun PhoneAppChrome(
@@ -64,7 +62,6 @@ fun PhoneAppChrome(
     val hideState = LocalBottomBarHideState.current
     val behavior = hideState.behavior
     val actions = LocalAppActions.current
-    val listHost = LocalRecitationListHost.current
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     DisposableEffect(hideState) {
@@ -75,7 +72,7 @@ fun PhoneAppChrome(
         navContent()
         AppPill(
             onOpenMenu = actions.openMenu,
-            onOpenPlayer = { listHost.open = true },
+            onOpenPoem = onOpenPoem,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .graphicsLayer { translationY = -behavior.state.heightOffset }
@@ -83,6 +80,5 @@ fun PhoneAppChrome(
                 .padding(horizontal = 12.dp)
                 .padding(bottom = if (isDesktop) 16.dp else FloatingNavBottomMargin + navBarsBottom),
         )
-        PlayerSheet(onOpenPoem = onOpenPoem)
     }
 }
