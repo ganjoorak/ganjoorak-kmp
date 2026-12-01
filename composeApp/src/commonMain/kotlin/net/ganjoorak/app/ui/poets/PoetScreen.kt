@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -203,7 +204,8 @@ private fun PoetHero(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val actionPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                 Button(
                     onClick = onToggleFollow,
                     colors = if (followed) {
@@ -214,20 +216,30 @@ private fun PoetHero(
                     } else {
                         ButtonDefaults.buttonColors()
                     },
+                    contentPadding = actionPadding,
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(if (followed) Icons.Filled.Check else Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (followed) "مورد علاقه" else "علاقه‌مندم")
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (followed) "مورد علاقه" else "علاقه‌مندم",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                OutlinedButton(onClick = onRandom, enabled = !loadingRandom, modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = onRandom,
+                    enabled = !loadingRandom,
+                    contentPadding = actionPadding,
+                    modifier = Modifier.weight(1f),
+                ) {
                     if (loadingRandom) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text("شعر تصادفی")
+                    Spacer(Modifier.width(6.dp))
+                    Text("شعر تصادفی", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (randomError != null) {

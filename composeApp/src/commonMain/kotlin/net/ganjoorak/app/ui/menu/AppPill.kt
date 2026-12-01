@@ -35,7 +35,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -301,8 +302,8 @@ private fun PillActions(
     val row: @Composable () -> Unit = {
         Row(
             Modifier
-                .wrapContentWidth()
                 .height(PillBarHeight)
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -373,8 +374,13 @@ private fun PillActions(
         } else {
             rowPlaceable.width
         }
-        layout(width, stripPlaceable.height + rowPlaceable.height) {
-            val rowX = ((width - rowPlaceable.width) / 2).coerceAtLeast(0)
+        // A narrow phone can be tighter than the action row. Stay inside the
+        // incoming constraints; the row scrolls instead of failing measurement.
+        val layoutWidth = width.coerceIn(constraints.minWidth, constraints.maxWidth)
+        val layoutHeight = (stripPlaceable.height + rowPlaceable.height)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(layoutWidth, layoutHeight) {
+            val rowX = ((layoutWidth - rowPlaceable.width) / 2).coerceAtLeast(0)
             stripPlaceable.placeRelative(0, 0)
             rowPlaceable.placeRelative(rowX, stripPlaceable.height)
         }

@@ -125,11 +125,13 @@ private fun ListShimmer(modifier: Modifier, rows: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         repeat(rows) {
+            // Fixed bar widths. weight() crashes when this row is measured
+            // with an infinite max width, which a lazy item can hand down.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 ShimmerBlock(Modifier.size(48.dp), CircleShape)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ShimmerBlock(Modifier.fillMaxWidth(0.55f).height(14.dp))
-                    ShimmerBlock(Modifier.fillMaxWidth(0.32f).height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShimmerBlock(Modifier.width(148.dp).height(14.dp))
+                    ShimmerBlock(Modifier.width(96.dp).height(12.dp))
                 }
             }
         }
