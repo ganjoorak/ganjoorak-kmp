@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import net.ganjoorak.app.AppGraph
+import net.ganjoorak.app.ui.components.ShimmerBlock
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.account.AccountException
 import net.ganjoorak.app.data.account.AuthValidation
@@ -95,7 +97,9 @@ private fun OwnerQuotesList(username: String, onOpenPoem: (PoemRef) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!loaded && error.isEmpty()) {
-            Text("در حال بارگذاری…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            repeat(2) {
+                ShimmerBlock(Modifier.fillMaxWidth().height(96.dp), MaterialTheme.shapes.large)
+            }
         } else if (quotes.isEmpty()) {
             Text(
                 "هنوز تکه‌ای نگذاشته‌اید. در صفحهٔ شعر چند مصراع را انتخاب کنید و «در صفحهٔ من» را بزنید.",

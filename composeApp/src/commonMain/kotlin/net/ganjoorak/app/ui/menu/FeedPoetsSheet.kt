@@ -40,6 +40,7 @@ import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.SectionTitle
@@ -95,7 +96,7 @@ fun FeedPoetsSheet(onDismiss: () -> Unit) {
             )
         }
         when (val s = state) {
-            is Loadable.Loading -> LoadingBox(Modifier.padding(32.dp))
+            is Loadable.Loading -> LoadingBox(Modifier.padding(horizontal = 16.dp), LoadingSkeleton.List)
             is Loadable.Error -> ErrorBox(s.message, onRetry = { attempt++ })
             is Loadable.Ready -> {
                 val needle = query.normalizeForSearch()

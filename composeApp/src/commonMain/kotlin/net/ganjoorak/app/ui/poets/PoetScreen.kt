@@ -63,6 +63,7 @@ import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.components.SectionLabel
 import net.ganjoorak.app.ui.components.rememberLoader
@@ -127,7 +128,7 @@ fun PoetScreen(
         },
     ) {
         when (val s = state) {
-            is Loadable.Loading -> item { LoadingBox(Modifier.height(240.dp)) }
+            is Loadable.Loading -> item { LoadingBox(Modifier.height(240.dp), LoadingSkeleton.List) }
             is Loadable.Error -> item { ErrorBox(s.message, onRetry = loader::reload, modifier = Modifier.height(320.dp)) }
             is Loadable.Ready -> {
                 categoryItems(
