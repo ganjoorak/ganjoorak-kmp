@@ -3,12 +3,19 @@
 // GPL-3.0): the action pill — menu, and with a poem on screen like, share
 // and the poet — and, docked on top of it, the reciter's name. When the poem
 // has a recitation the play button sits in the action row. Tapping the name
-// grows this same surface into the player; it is not a second sheet.
+// grows this same surface into the player; it is not a second sheet. There is
+// only ever one play button: it moves between the action row and the player as
+// a shared element, so the player never shows a second one.
 
 package net.ganjoorak.app.ui.menu
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.snap
@@ -90,6 +97,7 @@ import net.ganjoorak.app.ui.poem.PoemChromeHost
 import net.ganjoorak.app.ui.poem.PoemSelectionChrome
 import net.ganjoorak.app.ui.poem.PoemSelectionRow
 import net.ganjoorak.app.ui.theme.LocalPillColors
+import net.ganjoorak.app.ui.theme.MotionTokens
 
 private val ItemEnter = fadeIn(tween(durationMillis = 180, delayMillis = 60)) +
     expandHorizontally(animationSpec = PillSizeSpringSpec, expandFrom = Alignment.Start)
@@ -102,6 +110,21 @@ private val StripEnter = fadeIn(tween(durationMillis = 180, delayMillis = 60)) +
 
 private val StripExit = fadeOut(tween(durationMillis = 100)) +
     shrinkVertically(animationSpec = PillSizeSpringSpec, shrinkTowards = Alignment.Bottom)
+
+private const val PlaySharedKey = "pillPlay"
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val PlayBoundsTransform = BoundsTransform { _, _ -> MotionTokens.spatial() }
+
+/** Marks the one play button, in whichever place it currently shows, as the same shared element. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.playShared(visibility: AnimatedVisibilityScope): Modifier =
+    Modifier.sharedElement(
+        rememberSharedContentState(key = PlaySharedKey),
+        animatedVisibilityScope = visibility,
+        boundsTransform = PlayBoundsTransform,
+    )
 
 /** Whether [AppPill] shows its author strip; the shell reserves its height under content then. */
 @Composable
@@ -168,68 +191,72 @@ fun AppPill(
     }
 
     CompositionLocalProvider(LocalContentColor provides pill.content) {
-        // Clip sits outside the size animation so the player is revealed as
-        // this surface grows up and out from the pill, instead of popping in
-        // at full size. The shadow and border track the animated bounds.
-        Box(
-            modifier
-                .shadow(16.dp, PillPanelShape)
-                .border(1.dp, pill.border, PillPanelShape)
-                .clip(PillPanelShape)
-                .animateContentSize(PillSizeSpringSpec, alignment = Alignment.BottomCenter)
-                .background(pill.container)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
-        ) {
-            Column(
-                Modifier.then(if (showPlayer) Modifier.widthIn(max = 560.dp).fillMaxWidth() else Modifier),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        // The layout carries the caller's modifier (alignment, padding, hide on
+        // scroll); the surface inside it is what grows.
+        SharedTransitionLayout(modifier) {
+            // Clip sits outside the size animation so the player is revealed as
+            // this surface grows up and out from the pill, instead of popping in
+            // at full size. The shadow and border track the animated bounds.
+            Box(
+                Modifier
+                    .shadow(16.dp, PillPanelShape)
+                    .border(1.dp, pill.border, PillPanelShape)
+                    .clip(PillPanelShape)
+                    .animateContentSize(PillSizeSpringSpec, alignment = Alignment.BottomCenter)
+                    .background(pill.container)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
             ) {
-                AnimatedVisibility(
-                    visible = showPlayer,
-                    enter = fadeIn(tween(durationMillis = 180, delayMillis = 40)),
-                    exit = fadeOut(tween(durationMillis = 90)),
+                Column(
+                    Modifier.then(if (showPlayer) Modifier.widthIn(max = 560.dp).fillMaxWidth() else Modifier),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PillPlayer(onOpenPoem)
-                }
-                AnimatedContent(
-                    targetState = selection != null,
-                    contentAlignment = Alignment.BottomCenter,
-                    transitionSpec = {
-                        (fadeIn(tween(180, delayMillis = 60)) togetherWith fadeOut(tween(100)))
-                            .using(SizeTransform(clip = false) { _, _ -> snap() })
-                    },
-                    label = "pillMode",
-                ) { selecting ->
-                    val picking = lastSelection
-                    if (selecting && picking != null) {
-                        PoemSelectionRow(picking)
-                    } else {
-                        PillActions(
-                            showStrip = showStrip,
-                            showPlayer = showPlayer,
-                            expandedWidth = showPlayer,
-                            label = authorLabel(state.isActive, state.recitation?.artist, state.poemTitle, chrome),
-                            isPlaying = state.isPlaying,
-                            progress = if (state.isActive && state.durationMs > 0) {
-                                state.positionMs.toFloat() / state.durationMs
-                            } else {
-                                null
-                            },
-                            onAuthorClick = ::onAuthorClick,
-                            onStopClick = if (state.isActive) player::stop else null,
-                            showPlay = showPlay,
-                            playing = state.isPlaying,
-                            buffering = state.isActive && state.isBuffering,
-                            onPlayClick = ::onPlayClick,
-                            onPlayLongClick = ::onPlayLongClick,
-                            onOpenMenu = onOpenMenu,
-                            published = published,
-                            chrome = chrome,
-                        )
+                    AnimatedVisibility(
+                        visible = showPlayer,
+                        enter = fadeIn(tween(durationMillis = 180, delayMillis = 40)),
+                        exit = fadeOut(tween(durationMillis = 90)),
+                    ) {
+                        PillPlayer(onOpenPoem, playShared(this))
+                    }
+                    AnimatedContent(
+                        targetState = selection != null,
+                        contentAlignment = Alignment.BottomCenter,
+                        transitionSpec = {
+                            (fadeIn(tween(180, delayMillis = 60)) togetherWith fadeOut(tween(100)))
+                                .using(SizeTransform(clip = false) { _, _ -> snap() })
+                        },
+                        label = "pillMode",
+                    ) { selecting ->
+                        val picking = lastSelection
+                        if (selecting && picking != null) {
+                            PoemSelectionRow(picking)
+                        } else {
+                            PillActions(
+                                showStrip = showStrip,
+                                showPlayer = showPlayer,
+                                expandedWidth = showPlayer,
+                                label = authorLabel(state.isActive, state.recitation?.artist, state.poemTitle, chrome),
+                                isPlaying = state.isPlaying,
+                                progress = if (state.isActive && state.durationMs > 0) {
+                                    state.positionMs.toFloat() / state.durationMs
+                                } else {
+                                    null
+                                },
+                                onAuthorClick = ::onAuthorClick,
+                                onStopClick = if (state.isActive) player::stop else null,
+                                showPlay = showPlay,
+                                playing = state.isPlaying,
+                                buffering = state.isActive && state.isBuffering,
+                                onPlayClick = ::onPlayClick,
+                                onPlayLongClick = ::onPlayLongClick,
+                                onOpenMenu = onOpenMenu,
+                                published = published,
+                                chrome = chrome,
+                            )
+                        }
                     }
                 }
             }
@@ -238,7 +265,10 @@ fun AppPill(
 }
 
 @Composable
-private fun PillPlayer(onOpenPoem: (PoemRef) -> Unit) {
+private fun SharedTransitionScope.PillPlayer(
+    onOpenPoem: (PoemRef) -> Unit,
+    playButtonModifier: Modifier,
+) {
     val player = AppGraph.instance.player
     val state by player.state.collectAsState()
     val listHost = LocalRecitationListHost.current
@@ -261,12 +291,13 @@ private fun PillPlayer(onOpenPoem: (PoemRef) -> Unit) {
                 listHost.open = false
                 onOpenPoem(it)
             },
+            playButtonModifier = playButtonModifier,
         )
     }
 }
 
 @Composable
-private fun PillActions(
+private fun SharedTransitionScope.PillActions(
     showStrip: Boolean,
     showPlayer: Boolean,
     expandedWidth: Boolean,
@@ -308,8 +339,9 @@ private fun PillActions(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PillIconButton("منو", Icons.Filled.Menu, onOpenMenu, minWidth = PillBarSlotWidth)
-            AnimatedVisibility(visible = showPlay, enter = ItemEnter, exit = ItemExit) {
-                PillPlayButton(playing, buffering, onPlayClick, onPlayLongClick)
+            // Hidden while the player is open: its big button is this one, moved up.
+            AnimatedVisibility(visible = showPlay && !showPlayer, enter = ItemEnter, exit = ItemExit) {
+                PillPlayButton(playing, buffering, onPlayClick, onPlayLongClick, playShared(this))
             }
             AnimatedVisibility(visible = published != null, enter = ItemEnter, exit = ItemExit) {
                 if (chrome != null) {
@@ -394,6 +426,7 @@ private fun PillPlayButton(
     buffering: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    sharedModifier: Modifier,
 ) {
     val pill = LocalPillColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -402,6 +435,7 @@ private fun PillPlayButton(
     Box(
         Modifier
             .padding(start = 8.dp)
+            .then(sharedModifier)
             .size(PillButtonSize)
             .clip(playButtonShape(playing = emphasized, pressed = pressed))
             .background(if (emphasized) pill.accent else pill.innerInactive)
