@@ -40,10 +40,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -135,33 +138,43 @@ fun FeedScreen(
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val eyebrow: @Composable () -> Unit = {
         val modes = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed)
-        // Single-select filter chips (Material's lighter alternative to a segmented row), 48dp touch targets.
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            modes.forEach { mode ->
-                val selected = settings.feedMode == mode
+        fun label(mode: FeedMode) = when (mode) {
+            FeedMode.All -> "همه"
+            FeedMode.Following -> "علاقه‌مندی‌ها"
+            FeedMode.Followed -> "دنبال‌شده‌ها"
+        }
+        // One dropdown chip at the start edge showing the current feed; the menu opens right below it,
+        // clear of the centered title.
+        var open by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+            Box {
                 FilterChip(
-                    selected = selected,
-                    onClick = { graph.settings.setFeedMode(mode) },
-                    label = {
-                        Text(
-                            when (mode) {
-                                FeedMode.All -> "همه"
-                                FeedMode.Following -> "علاقه‌مندی‌ها"
-                                FeedMode.Followed -> "دنبال‌شده‌ها"
-                            },
-                            maxLines = 1,
-                        )
-                    },
-                    leadingIcon = if (selected) {
-                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                    } else {
-                        null
+                    selected = true,
+                    onClick = { open = true },
+                    label = { Text(label(settings.feedMode), maxLines = 1) },
+                    trailingIcon = {
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
                     },
                 )
+                DropdownMenu(
+                    expanded = open,
+                    onDismissRequest = { open = false },
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    modes.forEach { mode ->
+                        val selected = settings.feedMode == mode
+                        DropdownMenuItem(
+                            text = { Text(label(mode)) },
+                            leadingIcon = {
+                                if (selected) Icon(Icons.Filled.Check, contentDescription = null) else Spacer(Modifier.size(24.dp))
+                            },
+                            onClick = {
+                                open = false
+                                graph.settings.setFeedMode(mode)
+                            },
+                        )
+                    }
+                }
             }
         }
     }
