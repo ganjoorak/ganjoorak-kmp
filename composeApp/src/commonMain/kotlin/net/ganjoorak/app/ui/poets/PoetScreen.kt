@@ -9,7 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.Role
+import net.ganjoorak.app.ui.components.BookCover
+import net.ganjoorak.app.ui.components.shelfCoverPalettes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
@@ -138,8 +144,9 @@ fun PoetScreen(
             is Loadable.Loading -> item { LoadingBox(Modifier.height(240.dp), LoadingSkeleton.List) }
             is Loadable.Error -> item { ErrorBox(s.message, onRetry = loader::reload, modifier = Modifier.height(320.dp)) }
             is Loadable.Ready -> {
-                categoryItems(
+                bookShelfItems(
                     s.value.root.children,
+                    author = s.value.poet.nickname?.takeIf { it.isNotBlank() } ?: s.value.poet.name,
                     onOpenCategory,
                     coveringPoetId = "poet:${s.value.poet.key}",
                     onDownloadBook = { category ->
@@ -370,6 +377,55 @@ fun LazyListScope.categoryItems(
             onClick = { onOpenCategory(category.id) },
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** The poet's books as cloth covers on a shelf: two across on a phone, three or four on wider windows. */
+fun LazyListScope.bookShelfItems(
+    categories: List<CategoryRef>,
+    author: String,
+    onOpenCategory: (Int) -> Unit,
+    coveringPoetId: String? = null,
+    onDownloadBook: ((CategoryRef) -> Unit)? = null,
+) {
+    if (categories.isEmpty()) return
+    item(key = "cats-title") { SectionLabel("مجموعه‌ها") }
+    item(key = "cats-shelf") {
+        val palettes = remember(categories, author) { shelfCoverPalettes(categories.map { it.title }, author) }
+        BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 900.dp).padding(horizontal = 16.dp)) {
+            val columns = when {
+                maxWidth < 560.dp -> 2
+                maxWidth < 860.dp -> 3
+                else -> 4
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                categories.withIndex().chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.forEach { (index, category) ->
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                BookCover(
+                                    category.title,
+                                    author,
+                                    palettes[index],
+                                    Modifier.clickable(role = Role.Button, onClickLabel = category.title) { onOpenCategory(category.id) },
+                                )
+                                if (onDownloadBook != null) {
+                                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                                        OfflineUnitButton(
+                                            itemId = "book:${category.id}",
+                                            coveringPoetId = coveringPoetId,
+                                            start = { onDownloadBook(category) },
+                                            compact = true,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
     }
 }
 
