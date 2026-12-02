@@ -4,6 +4,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -402,12 +408,13 @@ fun LazyListScope.bookShelfItems(
         BoxWithConstraints(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val columns = if (maxWidth < 560.dp) 2 else 3
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                categories.chunked(columns).forEach { row ->
+                categories.withIndex().chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { category ->
+                        row.forEach { (index, category) ->
                             BookCard(
                                 category,
                                 author,
+                                index,
                                 onClick = { onOpenCategory(category.id) },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                                 download = onDownloadBook?.let {
@@ -430,11 +437,23 @@ fun LazyListScope.bookShelfItems(
     }
 }
 
+/** One motif per book, picked by id so a shelf has a little variety and a book keeps its own. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val BookMotifs = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Flower,
+    MaterialShapes.Clover4Leaf,
+    MaterialShapes.SoftBurst,
+    MaterialShapes.Sunny,
+    MaterialShapes.Puffy,
+)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BookCard(
     category: CategoryRef,
     author: String,
+    index: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     download: (@Composable () -> Unit)? = null,
@@ -442,46 +461,62 @@ private fun BookCard(
     val colors = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, MotionTokens.fast(), label = "bookCardPress")
+    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, MotionTokens.fast(), label = "bookCardPress")
+    // Pressing rounds the card off toward a pill, like a pebble being pressed.
+    val corner by animateDpAsState(if (pressed) 40.dp else 28.dp, MotionTokens.fast(), label = "bookCardCorner")
+    val motifColor = when ((category.id and Int.MAX_VALUE) % 3) {
+        0 -> colors.primaryContainer
+        1 -> colors.surfaceContainerHighest
+        else -> colors.outlineVariant.copy(alpha = 0.5f)
+    }
+    val motif = BookMotifs[(category.id and Int.MAX_VALUE) % BookMotifs.size].toShape()
+    // The entrance staggers by position and plays once per card.
+    val enter = remember(category.id) { Animatable(0f) }
+    LaunchedEffect(category.id) {
+        delay((index % 8) * 55L)
+        enter.animateTo(1f, MotionTokens.slow())
+    }
     Surface(
         onClick = onClick,
         interactionSource = source,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
-        shape = MaterialTheme.shapes.largeIncreased,
+        modifier = modifier.graphicsLayer {
+            val e = enter.value
+            alpha = e.coerceIn(0f, 1f)
+            translationY = (1f - e) * 24.dp.toPx()
+            scaleX = scale
+            scaleY = scale
+        },
+        shape = RoundedCornerShape(topStart = corner, topEnd = 14.dp, bottomEnd = corner, bottomStart = 14.dp),
         color = colors.surfaceContainer,
         contentColor = colors.onSurface,
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(44.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(colors.secondaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = null,
-                        tint = colors.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                download?.invoke()
+        Box(Modifier.heightIn(min = 176.dp)) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset(x = (-14).dp, y = (-14).dp)
+                    .size(104.dp)
+                    .graphicsLayer { rotationZ = (category.id % 7) * 9f }
+                    .clip(motif)
+                    .background(motifColor),
+            )
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { download?.invoke() }
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 16.dp, bottom = 18.dp)) {
+                Text(
+                    category.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    author,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                category.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                author,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
