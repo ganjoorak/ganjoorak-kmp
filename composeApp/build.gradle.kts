@@ -57,6 +57,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.coil.compose)
+            implementation(libs.material.kolor)
             implementation(libs.coil.network.ktor)
             implementation(libs.multiplatform.settings)
         }

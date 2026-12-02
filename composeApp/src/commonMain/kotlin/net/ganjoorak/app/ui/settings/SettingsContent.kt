@@ -102,6 +102,12 @@ fun SettingsContent() {
             )
         }
 
+        SettingsGroup("رنگ صفحهٔ شاعر") {
+            SwitchRow("رنگ‌بندی از روی عکس شاعر", settings.poetSeedColor) { on ->
+                store.update { it.copy(poetSeedColor = on) }
+            }
+        }
+
         SettingsGroup("قلم شعر") {
             ChipRow(
                 options = PoemFont.entries,

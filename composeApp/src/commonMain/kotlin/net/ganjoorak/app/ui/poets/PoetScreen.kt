@@ -70,6 +70,10 @@ import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.components.SectionLabel
 import net.ganjoorak.app.ui.components.rememberLoader
+import androidx.compose.ui.graphics.Color
+import net.ganjoorak.app.ui.theme.SeededTheme
+import net.ganjoorak.app.ui.theme.portraitSeedColor
+import androidx.compose.runtime.LaunchedEffect
 import net.ganjoorak.app.util.hijriLifespan
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -90,7 +94,9 @@ fun PoetScreen(
     var randomError by remember { mutableStateOf<String?>(null) }
     var downloadSheetOpen by remember { mutableStateOf(false) }
     val detail = (state as? Loadable.Ready)?.value
+    var seed by remember { mutableStateOf<Color?>(null) }
 
+    SeededTheme(seed.takeIf { settings.poetSeedColor }) {
     AppPage(
         title = detail?.poet?.name ?: "شاعر",
         onBack = onBack,
@@ -110,6 +116,7 @@ fun PoetScreen(
                     onToggleFollow = { graph.settings.toggleFollow(d.poet.key, d.poet.name, d.poet.slug) },
                     loadingRandom = loadingRandom,
                     randomError = randomError,
+                    onPortraitSeed = { seed = it },
                     onRandom = {
                         loadingRandom = true
                         randomError = null
@@ -145,6 +152,7 @@ fun PoetScreen(
     }
     if (downloadSheetOpen && detail != null) {
         PoetDownloadSheet(detail, onDismiss = { downloadSheetOpen = false })
+    }
     }
 }
 
@@ -217,6 +225,7 @@ private fun PoetHero(
     loadingRandom: Boolean,
     randomError: String?,
     onRandom: () -> Unit,
+    onPortraitSeed: (Color?) -> Unit,
 ) {
     val poet = detail.poet
     val colors = MaterialTheme.colorScheme
@@ -225,6 +234,9 @@ private fun PoetHero(
     // Null until the portrait loads, on desktop, or when a gate fails — the
     // hero stays neutral then.
     var portraitImage by remember(poet.imageUrl) { mutableStateOf<Image?>(null) }
+    LaunchedEffect(portraitImage) {
+        onPortraitSeed(portraitImage?.let { dominantColor(it) }?.let(::portraitSeedColor))
+    }
     val portraitContainer = remember(portraitImage, colors) {
         portraitImage?.let { dominantColor(it) }?.let { portraitContainerColor(it, colors) }
     }

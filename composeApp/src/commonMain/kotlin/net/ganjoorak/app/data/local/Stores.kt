@@ -42,6 +42,8 @@ data class AppSettings(
     val coupletLayout: CoupletLayout = CoupletLayout.Auto,
     val showVerseNumbers: Boolean = false,
     val autoScrollWithAudio: Boolean = true,
+    /** Tint the poet page with a colour taken from the poet's portrait; off by default. */
+    val poetSeedColor: Boolean = false,
     /** Empty means random poems from all of Ganjoor, like the website. */
     val followedPoets: List<FollowedPoet> = emptyList(),
     val feedMode: FeedMode = FeedMode.All,
