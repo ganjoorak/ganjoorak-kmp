@@ -2,6 +2,14 @@ package net.ganjoorak.app.ui.poem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import net.ganjoorak.app.ui.menu.rememberHeaderScroll
 import androidx.compose.foundation.layout.windowInsetsPadding
 import net.ganjoorak.app.ui.components.FloatingIconButton
 import androidx.compose.foundation.layout.Arrangement
@@ -259,7 +267,7 @@ private fun PoemReader(
     val activeVerse = playerState.activeVerseOrder.takeIf { isCurrent }
     val numbers = remember(poem) { coupletNumbers(poem.blocks) }
     val listState = rememberLazyListState()
-    val blocksStart = 1
+    val blocksStart = 0
     val onVerseClick: (Verse) -> Unit = { verse ->
         if (selection != null) {
             onSelectVerse(verse)
@@ -270,20 +278,17 @@ private fun PoemReader(
 
     if (style.autoScroll) FollowActiveVerse(poem, activeVerse, listState, blocksStart)
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    // The title and the poet / book chips under it hide on scroll down and return on scroll up.
+    val headerScroll = rememberHeaderScroll()
+    var headerPx by remember { mutableIntStateOf(0) }
+    val pageColor = MaterialTheme.colorScheme.background
+    BoxWithConstraints(Modifier.fillMaxSize().nestedScroll(headerScroll.connection), contentAlignment = Alignment.TopCenter) {
         val sideBySide = style.sideBySide(minOf(maxWidth, 900.dp))
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().widthIn(max = 900.dp).windowInsetsPadding(WindowInsets.statusBars),
-            contentPadding = PaddingValues(top = 48.dp, bottom = poemChromeBottomSpace()),
+            modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
+            contentPadding = PaddingValues(top = with(LocalDensity.current) { headerPx.toDp() }, bottom = poemChromeBottomSpace()),
         ) {
-            item(key = "header") {
-                PoemHeader(
-                    poem,
-                    onPoetClick = onOpenPoet,
-                    onCategoryClick = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
-                )
-            }
             poemBlocks(
                 poem,
                 numbers,
@@ -310,6 +315,27 @@ private fun PoemReader(
                     }
                 }
             }
+        }
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).align(Alignment.TopCenter).background(pageColor))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = headerScroll.offset }
+                .background(pageColor)
+                .onSizeChanged {
+                    headerPx = it.height
+                    headerScroll.setHeight(it.height.toFloat())
+                }
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 48.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            PoemHeader(
+                poem,
+                onPoetClick = onOpenPoet,
+                onCategoryClick = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
+                modifier = Modifier.widthIn(max = 900.dp),
+            )
         }
     }
 }

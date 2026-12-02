@@ -22,6 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import net.ganjoorak.app.ui.menu.HeaderScroll
+import net.ganjoorak.app.ui.menu.rememberHeaderScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -49,6 +57,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
@@ -144,12 +153,14 @@ fun FeedScreen(
         onBackCompleted = { selection = null },
     )
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
+    // The mode tabs and the poem's title and chips hide together while the verses scroll down.
+    val headerScroll = rememberHeaderScroll()
+    var eyebrowPx by remember { mutableIntStateOf(0) }
+    val eyebrowDp = with(LocalDensity.current) { eyebrowPx.toDp() }
+    LaunchedEffect(state.source.mode) { headerScroll.show() }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars).clipToBounds()) {
         Column(Modifier.fillMaxSize()) {
-        // The mode tabs run along the top; the menu sheet opens from the pill.
-        Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
-            eyebrow()
-        }
         val modes = FeedMode.entries
         val modeIndex = modes.indexOf(settings.feedMode)
         Box(
@@ -182,17 +193,23 @@ fun FeedScreen(
                 },
             ) { pane ->
                 when {
-                    pane.isFollowedMode -> FollowedFeed(
-                        onOpenLogin = onOpenLogin,
-                        onOpenPoem = onOpenPoem,
-                    )
-                    pane.isFollowingEmpty -> FeedEmpty(
-                        title = "هنوز شاعری به علاقه‌مندی‌ها اضافه نکرده‌اید",
-                        body = "شاعران را به علاقه‌مندی‌ها اضافه کنید تا این فید فقط از شعرهای آن‌ها پر شود. فید «همه» همچنان از همهٔ شاعران است.",
-                        primary = "دیدن شاعران" to onOpenPoets,
-                        secondary = "بازگشت به همه" to { graph.settings.setFeedMode(FeedMode.All) },
-                    )
-                    pane.poems.isEmpty() && pane.error != null -> ErrorBox(pane.error!!, onRetry = vm::retry)
+                    pane.isFollowedMode -> Box(Modifier.padding(top = eyebrowDp)) {
+                        FollowedFeed(
+                            onOpenLogin = onOpenLogin,
+                            onOpenPoem = onOpenPoem,
+                        )
+                    }
+                    pane.isFollowingEmpty -> Box(Modifier.padding(top = eyebrowDp)) {
+                        FeedEmpty(
+                            title = "هنوز شاعری به علاقه‌مندی‌ها اضافه نکرده‌اید",
+                            body = "شاعران را به علاقه‌مندی‌ها اضافه کنید تا این فید فقط از شعرهای آن‌ها پر شود. فید «همه» همچنان از همهٔ شاعران است.",
+                            primary = "دیدن شاعران" to onOpenPoets,
+                            secondary = "بازگشت به همه" to { graph.settings.setFeedMode(FeedMode.All) },
+                        )
+                    }
+                    pane.poems.isEmpty() && pane.error != null -> Box(Modifier.padding(top = eyebrowDp)) {
+                        ErrorBox(pane.error!!, onRetry = vm::retry)
+                    }
                     else -> {
                         val pager = rememberPagerState(pageCount = { pane.poems.size + 1 })
                         LaunchedEffect(pane.generation) { pager.scrollToPage(0) }
@@ -203,6 +220,7 @@ fun FeedScreen(
                         }
                         LaunchedEffect(pager) {
                             snapshotFlow { pager.currentPage }.collect {
+                                headerScroll.show()
                                 vm.onPageVisible(it)
                                 if (pane.source.mode == state.source.mode) visiblePage = it
                             }
@@ -233,15 +251,32 @@ fun FeedScreen(
                                     onSeekVerse = { verse ->
                                         if (player.poemRef == poem.ref) graph.player.seekToVerse(verse.order)
                                     },
+                                    headerScroll = headerScroll,
+                                    isCurrent = index == pager.currentPage,
+                                    topInset = eyebrowDp,
                                 )
-                                pane.error != null -> ErrorBox(pane.error!!, onRetry = vm::retry)
-                                else -> LoadingBox()
+                                pane.error != null -> Box(Modifier.padding(top = eyebrowDp)) {
+                                    ErrorBox(pane.error!!, onRetry = vm::retry)
+                                }
+                                else -> Box(Modifier.padding(top = eyebrowDp)) { LoadingBox() }
                             }
                         }
                     }
                 }
             }
         }
+        }
+        // The mode tabs sit on top of the page; the menu sheet opens from the pill.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .graphicsLayer { translationY = headerScroll.offset }
+                .background(MaterialTheme.colorScheme.background)
+                .onSizeChanged { eyebrowPx = it.height }
+                .padding(top = 4.dp, bottom = 4.dp),
+        ) {
+            eyebrow()
         }
 
         // The controls follow the incoming tab's state; the exiting tab owns its pager
@@ -349,28 +384,23 @@ private fun FeedPage(
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
     onSeekVerse: (Verse) -> Unit,
+    headerScroll: HeaderScroll,
+    isCurrent: Boolean,
+    topInset: Dp,
 ) {
     val style = LocalPoemStyle.current
     val numbers = remember(poem) { coupletNumbers(poem.blocks) }
     val onVerseClick: (Verse) -> Unit = { verse ->
         if (selection != null) onSelectVerse(verse) else onSeekVerse(verse)
     }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // Title, poet and book trail stay pinned; only the verses scroll.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .clickable(onClick = onOpen),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            PoemHeader(poem, onPoetClick = onOpenPoet, onCategoryClick = onOpenCategory, modifier = Modifier.widthIn(max = 900.dp))
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    var headerPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isCurrent, headerPx) { if (isCurrent && headerPx > 0) headerScroll.setHeight(headerPx.toFloat()) }
+    Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().nestedScroll(headerScroll.connection), contentAlignment = Alignment.TopCenter) {
             val sideBySide = style.sideBySide(minOf(maxWidth, 900.dp))
             LazyColumn(
                 modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
-                contentPadding = PaddingValues(bottom = poemChromeBottomSpace()),
+                contentPadding = PaddingValues(top = with(LocalDensity.current) { headerPx.toDp() }, bottom = poemChromeBottomSpace()),
             ) {
                 poemBlocks(
                     poem,
@@ -382,6 +412,19 @@ private fun FeedPage(
                     onVerseLongClick = onSelectVerse,
                 )
             }
+        }
+        // Title, poet and book trail sit above the verses and slide away with the mode tabs.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = if (isCurrent) headerScroll.offset else 0f }
+                .background(MaterialTheme.colorScheme.background)
+                .onSizeChanged { headerPx = it.height }
+                .padding(top = topInset)
+                .clickable(onClick = onOpen),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            PoemHeader(poem, onPoetClick = onOpenPoet, onCategoryClick = onOpenCategory, modifier = Modifier.widthIn(max = 900.dp))
         }
     }
 }
