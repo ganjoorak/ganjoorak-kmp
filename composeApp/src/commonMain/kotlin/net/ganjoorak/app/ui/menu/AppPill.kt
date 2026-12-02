@@ -33,10 +33,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -86,7 +86,7 @@ import net.ganjoorak.app.ui.components.PillItemButton
 import net.ganjoorak.app.ui.components.PillPanelShape
 import net.ganjoorak.app.ui.components.PillSizeSpringSpec
 import net.ganjoorak.app.ui.components.PoetAvatar
-import net.ganjoorak.app.ui.components.playButtonShape
+import net.ganjoorak.app.ui.components.playButtonBackground
 import net.ganjoorak.app.ui.player.ExpandedPlayer
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.NowPlayingStrip
@@ -430,15 +430,14 @@ private fun PillPlayButton(
 ) {
     val pill = LocalPillColors.current
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
     val emphasized = playing || buffering
     Box(
         Modifier
             .padding(start = 8.dp)
             .then(sharedModifier)
             .size(PillButtonSize)
-            .clip(playButtonShape(playing = emphasized, pressed = pressed))
-            .background(if (emphasized) pill.accent else pill.innerInactive)
+            .playButtonBackground(emphasized, if (emphasized) pill.accent else pill.innerInactive)
+            .clip(CircleShape)
             .semantics {
                 role = Role.Button
                 contentDescription = if (playing) "توقف خوانش" else "پخش خوانش"

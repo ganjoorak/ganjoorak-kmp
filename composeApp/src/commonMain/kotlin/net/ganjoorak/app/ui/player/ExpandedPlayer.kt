@@ -3,9 +3,8 @@ package net.ganjoorak.app.ui.player
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.ripple
-import net.ganjoorak.app.ui.components.playButtonShape
+import net.ganjoorak.app.ui.components.playButtonBackground
 import net.ganjoorak.app.ui.theme.MotionTokens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -79,10 +78,8 @@ private val PlayButtonScaleAnimationSpec =
 private const val PLAY_BUTTON_IDLE_SCALE = 56f / 64f
 
 /**
- * The recitation player. The full layout (scrubber, speed, skip, sleep timer)
- * is used by the desktop sheet. Pass [compact] for the expanded bottom pill:
- * a centered seek slider, the shared play button, and the verse-highlight
- * toggle, with no speed or skip extras.
+ * The recitation player: scrubber, speed, skip and sleep timer, with the
+ * big play button last in the transport row.
  */
 @Composable
 fun ExpandedPlayer(
@@ -92,7 +89,6 @@ fun ExpandedPlayer(
     modifier: Modifier = Modifier,
     playButtonModifier: Modifier = Modifier,
     onPlayClick: (() -> Unit)? = null,
-    compact: Boolean = false,
 ) {
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
@@ -105,17 +101,6 @@ fun ExpandedPlayer(
         modifier = modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (compact) {
-            CompactTransport(
-                player = player,
-                state = state,
-                onOpenPoem = onOpenPoem,
-                playButtonModifier = playButtonModifier,
-                onPlayClick = onPlayClick,
-                followVerses = followVerses,
-                onToggleFollow = { settingsStore.update { it.copy(autoScrollWithAudio = !followVerses) } },
-            )
-        } else {
         // Scrubber row, LTR like every media row in the app.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
@@ -243,10 +228,9 @@ fun ExpandedPlayer(
                 }
             }
         }
-        }
     }
 
-    if (!compact && showSleepTimerSheet) {
+    if (showSleepTimerSheet) {
         SleepTimerSheet(
             selectedOption = state.sleepTimer,
             onOptionSelected = {
@@ -259,70 +243,6 @@ fun ExpandedPlayer(
 }
 
 
-@Composable
-private fun CompactTransport(
-    player: PlayerController,
-    state: PlayerState,
-    onOpenPoem: ((PoemRef) -> Unit)?,
-    playButtonModifier: Modifier,
-    onPlayClick: (() -> Unit)?,
-    followVerses: Boolean,
-    onToggleFollow: () -> Unit,
-) {
-    val pill = LocalPillColors.current
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                SeekSlider(
-                    positionMs = state.positionMs,
-                    durationMs = state.durationMs,
-                    onSeek = player::seekTo,
-                    onDarkPill = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    "${formatClock(state.positionMs)} / ${formatClock(state.durationMs)}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.01.sp),
-                    color = pill.contentVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .clickable(enabled = state.poemRef != null && onOpenPoem != null) {
-                            state.poemRef?.let { onOpenPoem?.invoke(it) }
-                        }
-                        .padding(horizontal = 4.dp),
-                )
-            }
-            BigPlayPauseButton(
-                player = player,
-                state = state,
-                modifier = playButtonModifier,
-                onPlayClick = onPlayClick,
-            )
-            IconButton(
-                onClick = onToggleFollow,
-                modifier = Modifier.size(40.dp),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = if (followVerses) pill.content else pill.contentVariant,
-                ),
-            ) {
-                Icon(
-                    imageVector = if (followVerses) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                    contentDescription = if (followVerses) {
-                        "خاموش کردن دنبال کردن بیت‌ها"
-                    } else {
-                        "دنبال کردن بیت‌ها هنگام خوانش"
-                    },
-                )
-            }
-        }
-    }
-}
-
 private fun formatSpeed(speed: Float): String {
     val whole = speed.toInt()
     return if (speed == whole.toFloat()) "$whole×" else "$speed×"
@@ -331,8 +251,8 @@ private fun formatSpeed(speed: Float): String {
 /**
  * Twine's big play/pause (MediaTransportControls): 64dp on the pill's accent,
  * shrinking to 56/64 on the bouncy spring while paused, a spinner while
- * buffering. A circle while paused, a squircle while playing, squeezed
- * further on press ([net.ganjoorak.app.ui.components.playButtonShape]).
+ * buffering. A circle while paused, a slowly turning cookie while playing
+ * ([net.ganjoorak.app.ui.components.playButtonBackground]).
  */
 @Composable
 private fun BigPlayPauseButton(
@@ -345,7 +265,6 @@ private fun BigPlayPauseButton(
     val haptic = LocalHapticFeedback.current
     val isPlaying = state.isPlaying || state.isBuffering
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
     val buttonScale by
         animateFloatAsState(
             targetValue = if (isPlaying) 1f else PLAY_BUTTON_IDLE_SCALE,
@@ -360,8 +279,8 @@ private fun BigPlayPauseButton(
                     scaleX = buttonScale
                     scaleY = buttonScale
                 }
-                .clip(playButtonShape(playing = isPlaying, pressed = pressed))
-                .background(pill.accent)
+                .playButtonBackground(isPlaying, pill.accent)
+                .clip(CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(color = pill.onAccent),

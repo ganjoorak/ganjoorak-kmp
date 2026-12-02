@@ -126,7 +126,9 @@ private fun AppShell() {
     val selecting = poemChromeHost.current?.selection != null
     val bottomBarBehavior = rememberBottomBarScrollBehavior(canScroll = { !playerState.isActive && !onFeed && poemChromeHost.current?.selection == null })
     val bottomBarHideState = remember(bottomBarBehavior) { BottomBarHideState(bottomBarBehavior) }
-    LaunchedEffect(playerState.isActive, current, selecting) {
+    // The strip appearing grows the pill; a hide offset sized for the old height would leave it cut off.
+    val stripVisible = nowPlayingStripVisible(poemChromeHost)
+    LaunchedEffect(playerState.isActive, current, selecting, stripVisible) {
         if (bottomBarBehavior.state.heightOffset != 0f) {
             animate(initialValue = bottomBarBehavior.state.heightOffset, targetValue = 0f) { value, _ ->
                 bottomBarBehavior.state.heightOffset = value
@@ -269,14 +271,14 @@ private fun AppNavDisplay(backStack: MutableList<NavKey>, onEditFollowing: () ->
     val route = backStack.lastOrNull() as? AppRoute
     val tabBack: (() -> Unit)? = if (route != null && route.isPrimaryDestination() && backStack.size <= 2) null else back
 
-    PredictiveBackTransitions.TrackGesture()
+    val backState = PredictiveBackTransitions.rememberState()
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.pop() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
-            remember { PredictiveBackTransitions.entryDecorator<NavKey>() },
+            remember(backStack) { PredictiveBackTransitions.entryDecorator(backState, backStack) },
         ),
         // The spec's initial/target are Scenes; Scene.key is the NavKey, so sibling tab
         // changes between two primary destinations (switchTo replaces the top route)

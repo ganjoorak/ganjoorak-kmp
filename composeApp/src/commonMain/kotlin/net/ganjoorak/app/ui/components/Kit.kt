@@ -1,6 +1,7 @@
 package net.ganjoorak.app.ui.components
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.width
@@ -10,9 +11,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.graphics.shapes.Morph
 import androidx.compose.foundation.BorderStroke
-import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -323,7 +335,7 @@ fun TonalIcon(
     }
 }
 
-/** Play buttons are round while paused, settle into a squircle while playing and squeeze further while pressed. */
+/** Play buttons on the wide desktop layout: round while paused, a squircle while playing, squeezed while pressed. */
 @Composable
 fun playButtonShape(playing: Boolean, pressed: Boolean = false): Shape {
     val percent by animateFloatAsState(
@@ -335,6 +347,45 @@ fun playButtonShape(playing: Boolean, pressed: Boolean = false): Shape {
         animationSpec = MotionTokens.fast(),
     )
     return RoundedCornerShape(percent.roundToInt().coerceIn(0, 50))
+}
+
+/**
+ * Draws a play button's backdrop: a circle while paused that morphs into a nine sided cookie
+ * while playing, turning slowly (one turn in six seconds) for as long as it plays. The icon
+ * and the touch target stay put; only the backdrop moves.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun Modifier.playButtonBackground(playing: Boolean, color: Color): Modifier {
+    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
+    val progress = animateFloatAsState(if (playing) 1f else 0f, MotionTokens.spatial(), label = "playButtonMorph")
+    val angle = if (playing) {
+        rememberInfiniteTransition(label = "playButtonTurn").animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing)),
+            label = "playButtonAngle",
+        )
+    } else {
+        null
+    }
+    return drawWithCache {
+        val path = Path()
+        onDrawBehind {
+            path.rewind()
+            val s = size.minDimension
+            var first = true
+            morph.forEachCubic(progress.value.coerceIn(0f, 1f)) { c ->
+                if (first) {
+                    path.moveTo(c.anchor0X * s, c.anchor0Y * s)
+                    first = false
+                }
+                path.cubicTo(c.control0X * s, c.control0Y * s, c.control1X * s, c.control1Y * s, c.anchor1X * s, c.anchor1Y * s)
+            }
+            path.close()
+            rotate(angle?.value ?: 0f) { drawPath(path, color) }
+        }
+    }
 }
 
 /** The app's search input: a filled pill with a search icon and a clear button. */
