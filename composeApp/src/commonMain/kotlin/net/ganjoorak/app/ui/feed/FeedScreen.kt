@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,8 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -131,20 +133,28 @@ fun FeedScreen(
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val eyebrow: @Composable () -> Unit = {
         val modes = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed)
-        ButtonGroup(
-            overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+        // Three equal toggles that always fit; a ButtonGroup would push the third into an overflow menu on narrow phones.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             modes.forEach { mode ->
-                toggleableItem(
+                ToggleButton(
                     checked = settings.feedMode == mode,
-                    label = when (mode) {
-                        FeedMode.All -> "همه"
-                        FeedMode.Following -> "علاقه‌مندی‌ها"
-                        FeedMode.Followed -> "دنبال‌شده‌ها"
-                    },
                     onCheckedChange = { graph.settings.setFeedMode(mode) },
-                )
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) {
+                    Text(
+                        when (mode) {
+                            FeedMode.All -> "همه"
+                            FeedMode.Following -> "علاقه‌مندی‌ها"
+                            FeedMode.Followed -> "دنبال‌شده‌ها"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -282,7 +292,7 @@ fun FeedScreen(
                 .graphicsLayer { translationY = headerScroll.offset }
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { eyebrowPx = it.height }
-                .padding(top = 4.dp, bottom = 4.dp),
+                .padding(top = 4.dp, bottom = 8.dp),
         ) {
             eyebrow()
         }
