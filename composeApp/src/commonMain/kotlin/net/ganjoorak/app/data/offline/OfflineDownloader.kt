@@ -19,6 +19,13 @@ import net.ganjoorak.app.util.toPersianDigits
 /** Snapshot of one running download job, for progress UI later. */
 data class OfflineJob(val itemId: String, val completed: Int, val total: Int)
 
+/** One book (or the poet's loose poems) to fetch, in shelf order. */
+class BookDownloadRequest(
+    val categoryId: Int,
+    val title: String,
+    val resolve: suspend () -> Category?,
+)
+
 /**
  * Drives downloads into the [OfflineLibrary]. Jobs run one coroutine per item in [scope];
  * a killed app resumes incomplete items from the persisted index on creation.
@@ -29,8 +36,11 @@ class OfflineDownloader(
     private val scope: CoroutineScope,
 ) {
     private val jobs = mutableMapOf<String, Job>()
+    private var queueJob: Job? = null
 
     private val itemsFlow = MutableStateFlow<List<OfflineItem>>(emptyList())
+    private val queueActiveFlow = MutableStateFlow(false)
+    val queueActive: StateFlow<Boolean> = queueActiveFlow.asStateFlow()
     val items: StateFlow<List<OfflineItem>> = itemsFlow.asStateFlow()
 
     private val activeFlow = MutableStateFlow<List<OfflineJob>>(emptyList())
@@ -92,6 +102,31 @@ class OfflineDownloader(
                     pendingRefs = refs,
                 )
             )
+        }
+    }
+
+    /**
+     * Downloads [requests] one after another, skipping books already stored.
+     * Each book's existing [downloadBook] job runs so its chip can fill in turn.
+     */
+    fun downloadBooksSequentially(requests: List<BookDownloadRequest>, poetName: String?) {
+        if (queueJob?.isActive == true) return
+        queueJob = scope.launch {
+            queueActiveFlow.value = true
+            try {
+                for (request in requests) {
+                    val itemId = "book:${request.categoryId}"
+                    val stored = library.item(itemId)
+                    if (stored != null && stored.complete) continue
+                    val running = jobs[itemId]
+                    if (running == null || !running.isActive) {
+                        startBook(request.categoryId, request.title, poetName, request.resolve)
+                    }
+                    jobs[itemId]?.join()
+                }
+            } finally {
+                queueActiveFlow.value = false
+            }
         }
     }
 

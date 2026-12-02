@@ -21,6 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
@@ -84,6 +87,7 @@ fun PoetScreen(
     val scope = rememberCoroutineScope()
     var loadingRandom by remember { mutableStateOf(false) }
     var randomError by remember { mutableStateOf<String?>(null) }
+    var downloadSheetOpen by remember { mutableStateOf(false) }
     val detail = (state as? Loadable.Ready)?.value
 
     AppPage(
@@ -91,11 +95,7 @@ fun PoetScreen(
         onBack = onBack,
         actions = {
             if (detail != null) {
-                OfflineUnitButton(
-                    itemId = "poet:${detail.poet.key}",
-                    start = { graph.downloads.downloadPoet(detail) },
-                    compact = true,
-                )
+                PoetDownloadOpener(detail, onOpen = { downloadSheetOpen = true })
                 IconButton(onClick = { shareText("${detail.poet.name}\n${poetUrl(detail)}", detail.poet.name) }) {
                     Icon(Icons.Filled.Share, contentDescription = "اشتراک‌گذاری")
                 }
@@ -141,6 +141,36 @@ fun PoetScreen(
                 poemItems(s.value.root.poems, onOpenPoem)
             }
         }
+    }
+    if (downloadSheetOpen && detail != null) {
+        PoetDownloadSheet(detail, onDismiss = { downloadSheetOpen = false })
+    }
+}
+
+@Composable
+private fun PoetDownloadOpener(detail: PoetDetail, onOpen: () -> Unit) {
+    val downloads = AppGraph.instance.downloads
+    val items by downloads.items.collectAsState()
+    val active by downloads.active.collectAsState()
+    val poetId = "poet:${detail.poet.key}"
+    val books = poetDownloadBooks(detail)
+    val views = books.map { offlineUnitView("book:${it.id}", items, active, poetId) }
+    val poetView = offlineUnitView(poetId, items, active)
+    val busy = poetView.phase == OfflineUnitPhase.Busy || views.any { it.phase == OfflineUnitPhase.Busy }
+    val saved = books.isNotEmpty() && views.all { it.phase == OfflineUnitPhase.Saved || it.phase == OfflineUnitPhase.Covered } ||
+        (books.isEmpty() && (poetView.phase == OfflineUnitPhase.Saved || poetView.phase == OfflineUnitPhase.Covered))
+    val icon = when {
+        saved && !busy -> Icons.Filled.CloudDone
+        busy || views.any { it.phase == OfflineUnitPhase.Partial } -> Icons.Filled.CloudDownload
+        else -> Icons.Filled.Cloud
+    }
+    val label = when {
+        saved && !busy -> "ذخیره شده برای آفلاین"
+        busy -> "در حال ذخیره برای آفلاین"
+        else -> "دانلود برای آفلاین"
+    }
+    IconButton(onClick = onOpen) {
+        Icon(icon, contentDescription = label)
     }
 }
 
