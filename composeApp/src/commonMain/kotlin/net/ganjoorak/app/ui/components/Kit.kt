@@ -11,16 +11,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.graphics.shapes.Morph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -351,24 +346,13 @@ fun playButtonShape(playing: Boolean, pressed: Boolean = false): Shape {
 
 /**
  * Draws a play button's backdrop: a circle while paused that morphs into a nine sided cookie
- * while playing, turning slowly (one turn in six seconds) for as long as it plays. The icon
- * and the touch target stay put; only the backdrop moves.
+ * while playing. The icon and the touch target stay put; only the backdrop changes shape.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Modifier.playButtonBackground(playing: Boolean, color: Color): Modifier {
     val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided) }
     val progress = animateFloatAsState(if (playing) 1f else 0f, MotionTokens.spatial(), label = "playButtonMorph")
-    val angle = if (playing) {
-        rememberInfiniteTransition(label = "playButtonTurn").animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing)),
-            label = "playButtonAngle",
-        )
-    } else {
-        null
-    }
     return drawWithCache {
         val path = Path()
         onDrawBehind {
@@ -383,7 +367,7 @@ fun Modifier.playButtonBackground(playing: Boolean, color: Color): Modifier {
                 path.cubicTo(c.control0X * s, c.control0Y * s, c.control1X * s, c.control1Y * s, c.anchor1X * s, c.anchor1Y * s)
             }
             path.close()
-            rotate(angle?.value ?: 0f) { drawPath(path, color) }
+            drawPath(path, color)
         }
     }
 }
