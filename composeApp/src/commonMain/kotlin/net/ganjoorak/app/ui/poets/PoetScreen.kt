@@ -81,7 +81,7 @@ import net.ganjoorak.app.util.toPersianDigits
 @Composable
 fun PoetScreen(
     poetKey: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenPoem: (PoemRef) -> Unit,
     onOpenCategory: (Int) -> Unit,
 ) {

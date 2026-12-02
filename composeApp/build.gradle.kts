@@ -58,6 +58,8 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.coil.compose)
             implementation(libs.material.kolor)
+            implementation(libs.compose.material3.adaptive.layout)
+            implementation(libs.compose.material3.adaptive.navigation)
             implementation(libs.coil.network.ktor)
             implementation(libs.multiplatform.settings)
         }

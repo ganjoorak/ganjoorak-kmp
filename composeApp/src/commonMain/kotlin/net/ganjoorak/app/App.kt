@@ -38,6 +38,9 @@ import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
 import net.ganjoorak.app.ui.components.AdaptiveSheet
 import net.ganjoorak.app.ui.components.LocalNavSharedTransitionScope
+import net.ganjoorak.app.ui.components.LocalWindowWidthSizeClass
+import net.ganjoorak.app.ui.components.WindowWidthSizeClass
+import net.ganjoorak.app.ui.poets.PoetsListDetail
 import net.ganjoorak.app.ui.components.AppActions
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.WindowSizeClassProvider
@@ -320,11 +323,17 @@ private fun AppNavDisplay(backStack: MutableList<NavKey>, onEditFollowing: () ->
             }
             entry<ExploreRoute> { ExploreScreen(onBack = tabBack, onOpenPoem = openPoem, onOpenPoet = openPoet) }
             entry<PoetsRoute> {
-                PoetsScreen(
-                    onBack = tabBack,
-                    onOpenPoet = openPoet,
-                    onOpenDownloads = { backStack.open(OfflineDownloadsRoute, singleTop = true) },
-                )
+                val openDownloads = { backStack.open(OfflineDownloadsRoute, singleTop = true) }
+                if (LocalWindowWidthSizeClass.current == WindowWidthSizeClass.Expanded) {
+                    PoetsListDetail(
+                        onBack = tabBack,
+                        onOpenDownloads = openDownloads,
+                        onOpenPoem = openPoem,
+                        onOpenCategory = openCategory,
+                    )
+                } else {
+                    PoetsScreen(onBack = tabBack, onOpenPoet = openPoet, onOpenDownloads = openDownloads)
+                }
             }
             entry<OfflineDownloadsRoute> {
                 OfflineDownloadsScreen(onBack = back, onOpenPoet = openPoet, onOpenCategory = openCategory)
