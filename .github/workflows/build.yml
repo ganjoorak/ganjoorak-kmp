@@ -36,7 +36,8 @@ jobs:
         run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
       - name: Linux packages
         run: |
-          ./gradlew :composeApp:packageDeb :composeApp:packageAppImage --stacktrace
+          ./gradlew :composeApp:packageDeb --stacktrace
+          ./gradlew :composeApp:packageAppImage --stacktrace
           bash scripts/package-appimage.sh
       - uses: actions/upload-artifact@v4
         # Uploads can fail when the account's artifact storage is full; that shouldn't fail a regular
