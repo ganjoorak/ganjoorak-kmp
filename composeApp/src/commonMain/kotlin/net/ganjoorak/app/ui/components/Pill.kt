@@ -112,14 +112,21 @@ fun PillItemButton(
         modifier = modifier
             .padding(vertical = (verticalPadding - (PillButtonSize - 24.dp) / 2).coerceAtLeast(0.dp))
             .layout { measurable, constraints ->
-                val minWidthPx = minWidth.roundToPx().coerceAtLeast(constraints.minWidth)
+                // Never report a size outside the incoming constraints: a slot
+                // that forces itself wider than the row crashes measurement
+                // on a narrow phone (min width > max width).
+                val minWidthPx = minWidth.roundToPx()
+                    .coerceAtLeast(constraints.minWidth)
+                    .coerceAtMost(constraints.maxWidth)
                 val placeable = measurable.measure(
                     constraints.copy(
                         minWidth = minWidthPx,
                         maxWidth = maxOf(constraints.maxWidth, minWidthPx),
                     ),
                 )
-                layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+                val width = placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth)
+                val height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)
+                layout(width, height) { placeable.placeRelative(0, 0) }
             },
         contentAlignment = Alignment.Center,
     ) {

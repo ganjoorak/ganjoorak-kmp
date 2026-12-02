@@ -17,24 +17,19 @@
 
 // Based on Twine's DockedNowPlayingStrip
 // (reader/ui/ReaderViewBottomBar.kt, github.com/msasikanth/twine, GPL-3.0):
-// the mini-player docked on top of the reader's action pill, trimmed down to
-// play/pause, the reciter's name and a hairline that fills with progress.
-// Play/pause leads the row so it sits right above the pill's menu button;
-// stop only shows while a recitation is loaded. The strip also shows when the
-// poem on screen has a recitation that is not playing yet.
+// the reciter's name docked on top of the reader's action pill, with a
+// hairline that fills with progress. Play/pause lives in the pill row under
+// it; this strip is only the author. Tapping it opens the player. Stop shows
+// while a recitation is loaded. The strip also shows when the poem on screen
+// has a recitation that is not playing yet.
 
 package net.ganjoorak.app.ui.player
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,9 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,56 +57,45 @@ import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.ui.theme.LocalPillColors
 
 /** Height of the strip including its hairline; the shell reserves it under content while the strip shows. */
-val NowPlayingStripHeight = 53.dp
+val NowPlayingStripHeight = 45.dp
 
-private val StripButtonSize = 36.dp
+private val StripButtonSize = 32.dp
 
 /**
- * [progress] is null while nothing is loaded (the poem's recitation is only
- * offered): the hairline is then a plain divider.
+ * The reciter's name on top of the pill. [progress] is null while nothing is
+ * loaded (the poem's recitation is only offered): the hairline is then a
+ * plain divider. [expanded] only changes the click label — the row is the
+ * same one the player grows out of.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NowPlayingStrip(
     label: String,
     isPlaying: Boolean,
-    isBuffering: Boolean,
     progress: Float?,
-    onOpenClick: () -> Unit,
-    onPlayPauseClick: () -> Unit,
-    onPlayPauseLongClick: (() -> Unit)?,
+    expanded: Boolean,
+    onClick: () -> Unit,
     onStopClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    playButtonModifier: Modifier = Modifier,
 ) {
     val pill = LocalPillColors.current
     Column(modifier.fillMaxWidth()) {
-        Row(
+        Box(
             Modifier
                 .fillMaxWidth()
+                .height(44.dp)
                 .semantics {
                     role = Role.Button
-                    contentDescription = "باز کردن پخش‌کننده"
+                    contentDescription = if (expanded) "جمع کردن پخش‌کننده" else "باز کردن پخش‌کننده"
                 }
-                .clickable(onClick = onOpenClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp),
         ) {
-            StripButton(
-                icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                label = if (isPlaying) "توقف" else "پخش",
-                tint = pill.innerActiveContent,
-                background = pill.innerActive,
-                busy = isBuffering,
-                onClick = onPlayPauseClick,
-                onLongClick = onPlayPauseLongClick,
-                modifier = playButtonModifier,
-            )
             Text(
                 label,
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 36.dp)
+                    .align(Alignment.Center)
                     .then(if (isPlaying) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier),
                 style = MaterialTheme.typography.labelLarge,
                 color = pill.content,
@@ -123,9 +104,9 @@ fun NowPlayingStrip(
                 overflow = TextOverflow.Ellipsis,
             )
             if (onStopClick != null) {
-                StripButton(Icons.Filled.Close, "بستن پخش‌کننده", pill.contentVariant, null, false, onStopClick, null)
-            } else {
-                Spacer(Modifier.size(StripButtonSize))
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    StripButton(Icons.Filled.Close, "بستن پخش‌کننده", pill.contentVariant, null, onStopClick)
+                }
             }
         }
         Box(
@@ -147,20 +128,16 @@ fun NowPlayingStrip(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun StripButton(
     icon: ImageVector,
     label: String,
     tint: Color,
     background: Color?,
-    busy: Boolean,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier
+        Modifier
             .size(StripButtonSize)
             .clip(CircleShape)
             .then(if (background != null) Modifier.background(background) else Modifier)
@@ -168,13 +145,9 @@ private fun StripButton(
                 role = Role.Button
                 contentDescription = label
             }
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (busy) {
-            CircularProgressIndicator(Modifier.size(16.dp), color = tint, strokeWidth = 2.dp)
-        } else {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-        }
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }

@@ -38,7 +38,7 @@ import net.ganjoorak.app.data.Recitation
 import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
-/** Whether the expanded player (transport + recitation list) is open. Hoisted so the poem play button can open it on long-press, and the chip can open it on tap. */
+/** Whether the player is expanded out of the phone pill. Hoisted so a poem's play button can open it on long-press, and the author strip can open it on tap. Desktop reads the same flag for its queue. */
 class RecitationListHost {
     var open by mutableStateOf(false)
 }

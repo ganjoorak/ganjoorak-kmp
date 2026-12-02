@@ -64,8 +64,8 @@ fun persistentBottomReserve(stripVisible: Boolean): Dp = floatingNavBottomReserv
  * [AppPill]. Destinations live in the menu sheet the pill opens. The pill
  * slides down on scroll and returns on scroll up ([BottomBarScrollBehavior],
  * copied verbatim from Twine, through [LocalBottomBarHideState]); while a
- * recitation is loaded it never hides, so the player stays reachable. The
- * recitation menu expands out of this same pill, with a dim scrim behind it.
+ * recitation is loaded it never hides, so the player stays reachable. Tapping
+ * the reciter's name grows this pill into the player, with a dim scrim behind it.
  */
 @Composable
 fun PhoneAppChrome(
@@ -104,7 +104,6 @@ fun PhoneAppChrome(
         }
         AppPill(
             onOpenMenu = actions.openMenu,
-            onOpenPlayer = { listHost.open = true },
             onOpenPoem = onOpenPoem,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

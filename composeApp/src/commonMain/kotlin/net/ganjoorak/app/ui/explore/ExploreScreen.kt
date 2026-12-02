@@ -65,6 +65,7 @@ import net.ganjoorak.app.ui.components.AppPageBar
 import net.ganjoorak.app.ui.components.AppPageHeader
 import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.components.PoetAvatar
+import net.ganjoorak.app.ui.components.shimmer
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -167,7 +168,7 @@ fun ExploreScreen(onBack: (() -> Unit)? = null, onOpenPoem: (PoemRef) -> Unit, o
                     Box(
                         Modifier.fillMaxWidth().height(if (index % 2 == 0) 180.dp else 140.dp)
                             .clip(MaterialTheme.shapes.large)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            .shimmer(),
                     )
                 }
             }

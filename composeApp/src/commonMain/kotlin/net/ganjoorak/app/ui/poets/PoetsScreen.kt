@@ -49,6 +49,7 @@ import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.MessageBox
 import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.components.SearchField
@@ -185,7 +186,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
         val anyLoading = classicState is Loadable.Loading || modernState is Loadable.Loading
         val error = (classicState as? Loadable.Error) ?: (modernState as? Loadable.Error)
         when {
-            visible.isEmpty() && anyLoading -> item { LoadingBox(Modifier.height(240.dp)) }
+            visible.isEmpty() && anyLoading -> item { LoadingBox(Modifier.height(240.dp), LoadingSkeleton.List) }
             visible.isEmpty() && error != null -> item {
                 ErrorBox(error.message, onRetry = { classicLoader.reload(); modernLoader.reload() }, modifier = Modifier.height(320.dp))
             }

@@ -20,6 +20,8 @@ import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.util.normalizeForSearch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
+import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.SegmentedSwitch
 import androidx.compose.foundation.clickable
@@ -43,7 +45,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -154,7 +155,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
                     }
                 }
             }
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.loading && state.hits.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
 
             Box(Modifier.fillMaxSize()) {
                 when {
@@ -167,6 +168,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
                         },
                         onClear = graph.library::clearRecentSearches,
                     )
+                    state.searched && state.hits.isEmpty() && state.loading ->
+                        LoadingBox(Modifier.fillMaxSize(), LoadingSkeleton.List)
                     state.searched && state.hits.isEmpty() && !state.loading ->
                         MessageBox(Icons.Filled.SearchOff, "نتیجه‌ای پیدا نشد", body = "واژهٔ دیگری را امتحان کنید")
                     else -> Results(
@@ -236,7 +239,7 @@ private fun Results(state: SearchState, onLoadMore: () -> Unit, onOpen: (SearchH
             }
             if (state.loadingMore) {
                 item(key = "more") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    LoadingBox(Modifier.fillMaxWidth().height(72.dp), LoadingSkeleton.Row)
                 }
             }
         }
