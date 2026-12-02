@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -40,17 +41,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -135,45 +131,32 @@ fun FeedScreen(
     var selection by remember { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val eyebrow: @Composable () -> Unit = {
-        val modes = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed)
-        fun label(mode: FeedMode) = when (mode) {
-            FeedMode.All -> "همه"
-            FeedMode.Following -> "علاقه‌مندی‌ها"
-            FeedMode.Followed -> "دنبال‌شده‌ها"
-        }
-        // One dropdown chip at the start edge showing the current feed; the menu opens right below it,
-        // clear of the centered title.
-        var open by remember { mutableStateOf(false) }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-            Box {
-                FilterChip(
-                    selected = true,
-                    onClick = { open = true },
-                    label = { Text(label(settings.feedMode), maxLines = 1) },
-                    trailingIcon = {
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
-                    },
-                )
-                DropdownMenu(
-                    expanded = open,
-                    onDismissRequest = { open = false },
-                    shape = MaterialTheme.shapes.large,
+        // Primary tabs, the standard switch for a few top-level feeds. Swiping between feeds sets the same mode,
+        // so the indicator follows both taps and swipes; in RTL the first tab sits on the right.
+        val modes = FeedMode.entries
+        PrimaryTabRow(
+            selectedTabIndex = modes.indexOf(settings.feedMode).coerceAtLeast(0),
+            containerColor = Color.Transparent,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        ) {
+            modes.forEach { mode ->
+                Tab(
+                    selected = settings.feedMode == mode,
+                    onClick = { graph.settings.setFeedMode(mode) },
                 ) {
-                    modes.forEach { mode ->
-                        val selected = settings.feedMode == mode
-                        DropdownMenuItem(
-                            text = { Text(label(mode)) },
-                            leadingIcon = {
-                                if (selected) Icon(Icons.Filled.Check, contentDescription = null) else Spacer(Modifier.size(24.dp))
-                            },
-                            onClick = {
-                                open = false
-                                graph.settings.setFeedMode(mode)
-                            },
-                        )
-                    }
+                    // Tab's own `text` slot adds 16dp each side, which clips the longest label on narrow phones.
+                    Text(
+                        when (mode) {
+                            FeedMode.All -> "همه"
+                            FeedMode.Following -> "علاقه‌مندی‌ها"
+                            FeedMode.Followed -> "دنبال‌شده‌ها"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 14.dp),
+                    )
                 }
             }
         }
