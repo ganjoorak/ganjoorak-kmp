@@ -40,6 +40,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -125,20 +128,25 @@ fun FeedScreen(
     var selection by remember { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val eyebrow: @Composable () -> Unit = {
-        UnderlineTabs(
-            options = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed),
-            selected = settings.feedMode,
-            label = {
-                when (it) {
-                    FeedMode.All -> "همه"
-                    FeedMode.Following -> "علاقه‌مندی‌ها"
-                    FeedMode.Followed -> "دنبال‌شده‌ها"
-                }
-            },
-            onSelect = graph.settings::setFeedMode,
+        val modes = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed)
+        ButtonGroup(
+            overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
             modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        ) {
+            modes.forEach { mode ->
+                toggleableItem(
+                    checked = settings.feedMode == mode,
+                    label = when (mode) {
+                        FeedMode.All -> "همه"
+                        FeedMode.Following -> "علاقه‌مندی‌ها"
+                        FeedMode.Followed -> "دنبال‌شده‌ها"
+                    },
+                    onCheckedChange = { graph.settings.setFeedMode(mode) },
+                )
+            }
+        }
     }
 
     var visiblePage by remember { mutableStateOf(0) }

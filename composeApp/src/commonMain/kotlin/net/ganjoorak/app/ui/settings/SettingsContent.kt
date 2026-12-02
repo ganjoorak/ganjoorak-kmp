@@ -18,6 +18,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -100,20 +103,13 @@ fun SettingsContent() {
         }
 
         SettingsGroup("قلم شعر") {
-            FlowRow(
-                Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PoemFont.entries.forEach { font ->
-                    TopicChip(
-                        label = fontLabel(font),
-                        active = settings.poemFont == font,
-                        onClick = { store.update { it.copy(poemFont = font) } },
-                        textStyle = TextStyle(fontFamily = fontFamilyFor(font)),
-                    )
-                }
-            }
+            ChipRow(
+                options = PoemFont.entries,
+                selected = settings.poemFont,
+                label = { fontLabel(it) },
+                onSelect = { font -> store.update { it.copy(poemFont = font) } },
+                textStyle = { TextStyle(fontFamily = fontFamilyFor(it)) },
+            )
         }
 
         SettingsGroup("خواندن") {
@@ -266,15 +262,29 @@ private fun SettingLabel(title: String, value: String? = null) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> ChipRow(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    textStyle: @Composable (T) -> TextStyle = { TextStyle.Default },
+) {
     FlowRow(
         Modifier.padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
-            TopicChip(label(option), active = option == selected, onClick = { onSelect(option) })
+            ToggleButton(
+                checked = option == selected,
+                onCheckedChange = { onSelect(option) },
+                shapes = ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.MinHeight),
+                contentPadding = ToggleButtonDefaults.contentPaddingFor(ToggleButtonDefaults.MinHeight),
+            ) {
+                Text(label(option), style = textStyle(option))
+            }
         }
     }
 }
