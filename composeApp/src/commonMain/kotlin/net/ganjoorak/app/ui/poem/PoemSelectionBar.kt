@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,10 +19,12 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.components.PillIconButton
-import net.ganjoorak.app.ui.components.PillShape
 import net.ganjoorak.app.ui.theme.LocalPillColors
 import net.ganjoorak.app.util.toPersianDigits
 
@@ -57,74 +57,89 @@ private val SelectionSlotWidth = 44.dp
  */
 @Composable
 fun PoemSelectionRow(selection: PoemSelectionChrome, modifier: Modifier = Modifier) {
-    val pill = LocalPillColors.current
-    val hasLines = selection.count > 0
     Row(
         modifier.widthIn(max = 520.dp).fillMaxWidth().height(PillBarHeight).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         PillIconButton("لغو انتخاب", Icons.Filled.Close, selection.onClose, minWidth = SelectionSlotWidth)
-        AnimatedContent(
-            targetState = selection.count,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            modifier = Modifier.weight(1f),
-            label = "selectionCount",
-        ) { count ->
-            Text(
-                if (count == 0) "مصرع‌ها را انتخاب کنید" else "${count.toPersianDigits()} مصرع",
-                style = MaterialTheme.typography.titleSmall,
-                color = if (count == 0) pill.contentVariant else pill.content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        AnimatedVisibility(visible = hasLines) {
-            Row {
-                PillIconButton("کپی", Icons.Outlined.ContentCopy, selection.onCopy, minWidth = SelectionSlotWidth)
-                PillIconButton(
-                    if (selection.saving) "در حال ذخیره…" else "در صفحهٔ من",
-                    Icons.Outlined.FormatQuote,
-                    {
-                        when {
-                            !selection.signedIn -> selection.onLogin()
-                            !selection.saving -> selection.onSave()
-                        }
-                    },
-                    minWidth = SelectionSlotWidth,
-                )
-            }
-        }
-        Button(
-            onClick = selection.onShare,
-            enabled = hasLines,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = pill.accent,
-                contentColor = pill.onAccent,
-                disabledContainerColor = pill.innerInactive,
-                disabledContentColor = pill.contentVariant,
-            ),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            modifier = Modifier.height(44.dp),
-        ) {
-            Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("اشتراک", modifier = Modifier.padding(start = 8.dp))
-        }
+        SelectionCount(selection.count, Modifier.weight(1f))
+        SelectionActions(selection)
     }
 }
 
-/** [PoemSelectionRow] in its own pill, for layouts without the app pill (the desktop side rail). */
+@Composable
+private fun SelectionCount(count: Int, modifier: Modifier = Modifier) {
+    val pill = LocalPillColors.current
+    AnimatedContent(
+        targetState = count,
+        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        modifier = modifier,
+        label = "selectionCount",
+    ) { n ->
+        Text(
+            if (n == 0) "مصرع‌ها را انتخاب کنید" else "${n.toPersianDigits()} مصرع",
+            style = MaterialTheme.typography.titleSmall,
+            color = if (n == 0) pill.contentVariant else pill.content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SelectionActions(selection: PoemSelectionChrome) {
+    val pill = LocalPillColors.current
+    val hasLines = selection.count > 0
+    AnimatedVisibility(visible = hasLines) {
+        Row {
+            PillIconButton("کپی", Icons.Outlined.ContentCopy, selection.onCopy, minWidth = SelectionSlotWidth)
+            PillIconButton(
+                if (selection.saving) "در حال ذخیره…" else "در صفحهٔ من",
+                Icons.Outlined.FormatQuote,
+                {
+                    when {
+                        !selection.signedIn -> selection.onLogin()
+                        !selection.saving -> selection.onSave()
+                    }
+                },
+                minWidth = SelectionSlotWidth,
+            )
+        }
+    }
+    Button(
+        onClick = selection.onShare,
+        enabled = hasLines,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = pill.accent,
+            contentColor = pill.onAccent,
+            disabledContainerColor = pill.innerInactive,
+            disabledContentColor = pill.contentVariant,
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = Modifier.height(44.dp),
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text("اشتراک", modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** The same actions in a [HorizontalFloatingToolbar], for layouts without the app pill (the desktop side rail). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PoemSelectionBar(selection: PoemSelectionChrome, modifier: Modifier = Modifier) {
     val pill = LocalPillColors.current
-    Surface(
+    HorizontalFloatingToolbar(
+        expanded = true,
         modifier = modifier.widthIn(max = 520.dp),
-        shape = PillShape,
-        color = pill.container,
-        contentColor = pill.content,
-        shadowElevation = 16.dp,
-        border = BorderStroke(1.dp, pill.border),
-    ) {
-        PoemSelectionRow(selection)
-    }
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = pill.container,
+            toolbarContentColor = pill.content,
+        ),
+        leadingContent = {
+            PillIconButton("لغو انتخاب", Icons.Filled.Close, selection.onClose, minWidth = SelectionSlotWidth)
+        },
+        trailingContent = { SelectionActions(selection) },
+        content = { SelectionCount(selection.count) },
+    )
 }
