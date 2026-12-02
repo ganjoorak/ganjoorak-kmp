@@ -4,9 +4,9 @@
 // and the poet — and, docked on top of it, Twine's now-playing strip. The
 // strip shows while a recitation is loaded and, when the poem on screen has
 // a recitation, to offer it; the play button lives there, above the menu,
-// never in the action row. Tapping the strip expands this same pill into the
-// recitation menu (not a separate sheet); the play button shared-element
-// morphs into the expanded transport so only one play control is on screen.
+// never in the action row. Tapping the name expands this same pill into a
+// compact player (seek slider, the shared play button, verse-highlight
+// toggle) and the recitation list, with no speed or skip extras.
 // While picking مصرع to share the whole pill turns into the selection bar
 // (PoemSelectionRow).
 
@@ -178,28 +178,14 @@ fun AppPill(
                     )
                     if (isExpanded) {
                         Column(Modifier.fillMaxWidth()) {
-                            if (state.isActive) {
-                                ExpandedPlayer(
-                                    player = player,
-                                    state = state,
-                                    onOpenPoem = onOpenPoem,
-                                    playButtonModifier = playModifier,
-                                    onPlayClick = onPlayPause,
-                                )
-                            } else {
-                                NowPlayingStrip(
-                                    label = chrome?.poem?.recitations?.firstOrNull()?.artist
-                                        ?.takeIf { it.isNotBlank() } ?: "پخش خوانش",
-                                    isPlaying = false,
-                                    isBuffering = false,
-                                    progress = null,
-                                    onOpenClick = { listHost.open = false },
-                                    onPlayPauseClick = onPlayPause,
-                                    onPlayPauseLongClick = null,
-                                    onStopClick = { listHost.open = false },
-                                    playButtonModifier = playModifier,
-                                )
-                            }
+                            ExpandedPlayer(
+                                player = player,
+                                state = state,
+                                onOpenPoem = onOpenPoem,
+                                playButtonModifier = playModifier,
+                                onPlayClick = onPlayPause,
+                                compact = true,
+                            )
                             RecitationQueue(
                                 recitations = recitations,
                                 currentId = state.recitation?.id,

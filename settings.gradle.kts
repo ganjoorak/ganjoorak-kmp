@@ -15,6 +15,11 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Lets Compose Hot Reload provision a JetBrains Runtime for :composeApp:hotRunDesktop.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositories {
         google {

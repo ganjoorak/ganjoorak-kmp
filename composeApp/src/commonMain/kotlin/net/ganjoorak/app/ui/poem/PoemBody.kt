@@ -6,6 +6,7 @@ import net.ganjoorak.app.data.account.quoteLineIndex
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import net.ganjoorak.app.ui.components.PoetAvatar
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.data.CategoryRef
@@ -56,8 +57,8 @@ fun coupletNumbers(blocks: List<PoemBlock>): IntArray {
 }
 
 /**
- * The site's title section: an optional eyebrow (the feed switch), the poem title, the poet line
- * and the book trail.
+ * The site's title section: an optional eyebrow (the feed switch), the poem title,
+ * and a uniform row of trail pills (poet and book) under it.
  */
 @Composable
 fun PoemHeader(
@@ -82,33 +83,57 @@ fun PoemHeader(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        // One muted line: the poet (their portrait is already on the bar) and the book trail.
-        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        // Uniform trail of pills under the title: same height, shape and
+        // spacing on every poem page, whether or not the poem has audio.
         val poetClick = poem.poetKey?.let { key -> onPoetClick?.let { { it(key) } } }
-        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                poem.poetName,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .then(if (poetClick != null) Modifier.clickable(onClick = poetClick) else Modifier)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-            )
-            poem.breadcrumbs.drop(1).forEach { crumb ->
-                Text("›", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                Text(
-                    crumb.title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = muted,
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .then(if (onCategoryClick != null && crumb.id > 0) Modifier.clickable { onCategoryClick(crumb) } else Modifier)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
-                )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                HeaderTrailChip(poem.poetName, emphasized = true, onClick = poetClick)
+                poem.breadcrumbs.drop(1).forEach { crumb ->
+                    val open = if (onCategoryClick != null && crumb.id > 0) {
+                        { onCategoryClick(crumb) }
+                    } else {
+                        null
+                    }
+                    HeaderTrailChip(crumb.title, emphasized = false, onClick = open)
+                }
             }
         }
+    }
+}
+
+
+/** One chip in the under-title trail: fixed height and stadium shape on every poem. */
+@Composable
+private fun HeaderTrailChip(
+    label: String,
+    emphasized: Boolean,
+    onClick: (() -> Unit)?,
+) {
+    val colors = MaterialTheme.colorScheme
+    val background = if (emphasized) colors.secondaryContainer else colors.surfaceContainerHigh
+    val content = if (emphasized) colors.onSecondaryContainer else colors.onSurfaceVariant
+    Row(
+        Modifier
+            .height(32.dp)
+            .clip(CircleShape)
+            .background(background)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
