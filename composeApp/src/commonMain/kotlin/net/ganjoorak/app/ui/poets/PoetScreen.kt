@@ -4,6 +4,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.Surface
+import androidx.compose.material3.toShape
+import androidx.compose.ui.graphics.graphicsLayer
+import net.ganjoorak.app.ui.theme.MotionTokens
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.semantics.Role
-import net.ganjoorak.app.ui.components.BookCover
-import net.ganjoorak.app.ui.components.shelfCoverPalettes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
@@ -380,7 +388,7 @@ fun LazyListScope.categoryItems(
     }
 }
 
-/** The poet's books as cloth covers on a shelf: two across on a phone, three or four on wider windows. */
+/** The poet's books as tonal cards: two across on a phone, three on wider windows. */
 fun LazyListScope.bookShelfItems(
     categories: List<CategoryRef>,
     author: String,
@@ -391,40 +399,89 @@ fun LazyListScope.bookShelfItems(
     if (categories.isEmpty()) return
     item(key = "cats-title") { SectionLabel("مجموعه‌ها") }
     item(key = "cats-shelf") {
-        val palettes = remember(categories, author) { shelfCoverPalettes(categories.map { it.title }, author) }
-        BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 900.dp).padding(horizontal = 16.dp)) {
-            val columns = when {
-                maxWidth < 560.dp -> 2
-                maxWidth < 860.dp -> 3
-                else -> 4
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                categories.withIndex().chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        row.forEach { (index, category) ->
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                BookCover(
-                                    category.title,
-                                    author,
-                                    palettes[index],
-                                    Modifier.clickable(role = Role.Button, onClickLabel = category.title) { onOpenCategory(category.id) },
-                                )
-                                if (onDownloadBook != null) {
-                                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        BoxWithConstraints(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+            val columns = if (maxWidth < 560.dp) 2 else 3
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                categories.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { category ->
+                            BookCard(
+                                category,
+                                author,
+                                onClick = { onOpenCategory(category.id) },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                download = onDownloadBook?.let {
+                                    {
                                         OfflineUnitButton(
                                             itemId = "book:${category.id}",
                                             coveringPoetId = coveringPoetId,
-                                            start = { onDownloadBook(category) },
+                                            start = { it(category) },
                                             compact = true,
                                         )
                                     }
-                                }
-                            }
+                                },
+                            )
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun BookCard(
+    category: CategoryRef,
+    author: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    download: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, MotionTokens.fast(), label = "bookCardPress")
+    Surface(
+        onClick = onClick,
+        interactionSource = source,
+        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(44.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(colors.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = colors.onSecondaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                download?.invoke()
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                category.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                author,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
