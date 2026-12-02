@@ -246,7 +246,6 @@ fun AppPill(
                                     null
                                 },
                                 onAuthorClick = ::onAuthorClick,
-                                onStopClick = if (state.isActive) player::stop else null,
                                 showPlay = showPlay,
                                 playing = state.isPlaying,
                                 buffering = state.isActive && state.isBuffering,
@@ -305,7 +304,6 @@ private fun SharedTransitionScope.PillActions(
     isPlaying: Boolean,
     progress: Float?,
     onAuthorClick: () -> Unit,
-    onStopClick: (() -> Unit)?,
     showPlay: Boolean,
     playing: Boolean,
     buffering: Boolean,
@@ -325,7 +323,6 @@ private fun SharedTransitionScope.PillActions(
                     progress = progress,
                     expanded = showPlayer,
                     onClick = onAuthorClick,
-                    onStopClick = onStopClick,
                 )
             }
         }
