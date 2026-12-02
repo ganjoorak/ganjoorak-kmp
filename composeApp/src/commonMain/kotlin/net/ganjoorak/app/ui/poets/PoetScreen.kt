@@ -39,10 +39,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
@@ -224,7 +224,7 @@ private fun PoetDownloadOpener(detail: PoetDetail, onOpen: () -> Unit) {
             kind = glyphKind,
             progress = progress,
             modifier = Modifier.size(22.dp),
-            idleIcon = Icons.Filled.Cloud,
+            idleIcon = Icons.Outlined.Cloud,
             doneIcon = Icons.Filled.CloudDone,
             contentDescription = label,
         )

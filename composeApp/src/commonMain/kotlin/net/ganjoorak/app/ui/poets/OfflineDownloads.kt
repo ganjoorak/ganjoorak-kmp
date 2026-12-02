@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -181,7 +181,7 @@ private fun OfflineUnitIcon(view: OfflineUnitView, label: String) {
         kind = kind,
         progress = view.percent / 100f,
         modifier = Modifier.size(18.dp),
-        idleIcon = Icons.Filled.Download,
+        idleIcon = Icons.Outlined.Cloud,
         doneIcon = Icons.Filled.Check,
         contentDescription = label,
     )

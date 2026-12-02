@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
@@ -233,7 +233,7 @@ private fun BookDownloadChip(
                 kind = glyphKind,
                 progress = view.percent / 100f,
                 modifier = Modifier.size(22.dp),
-                idleIcon = Icons.Filled.Cloud,
+                idleIcon = Icons.Outlined.Cloud,
                 doneIcon = Icons.Filled.CloudDone,
                 determinateIcon = Icons.Filled.CloudDownload,
                 useCircularForDeterminate = false,
