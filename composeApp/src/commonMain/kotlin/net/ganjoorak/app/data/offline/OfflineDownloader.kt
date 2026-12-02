@@ -41,6 +41,8 @@ class OfflineDownloader(
     private val itemsFlow = MutableStateFlow<List<OfflineItem>>(emptyList())
     private val queueActiveFlow = MutableStateFlow(false)
     val queueActive: StateFlow<Boolean> = queueActiveFlow.asStateFlow()
+    private val queuedIdsFlow = MutableStateFlow<Set<String>>(emptySet())
+    val queuedIds: StateFlow<Set<String>> = queuedIdsFlow.asStateFlow()
     val items: StateFlow<List<OfflineItem>> = itemsFlow.asStateFlow()
 
     private val activeFlow = MutableStateFlow<List<OfflineJob>>(emptyList())
@@ -112,20 +114,29 @@ class OfflineDownloader(
     fun downloadBooksSequentially(requests: List<BookDownloadRequest>, poetName: String?) {
         if (queueJob?.isActive == true) return
         queueJob = scope.launch {
+            val pending = requests.map { "book:${it.categoryId}" }.toMutableSet()
+            queuedIdsFlow.value = pending.toSet()
             queueActiveFlow.value = true
             try {
                 for (request in requests) {
                     val itemId = "book:${request.categoryId}"
                     val stored = library.item(itemId)
-                    if (stored != null && stored.complete) continue
+                    if (stored != null && stored.complete) {
+                        pending.remove(itemId)
+                        queuedIdsFlow.value = pending.toSet()
+                        continue
+                    }
                     val running = jobs[itemId]
                     if (running == null || !running.isActive) {
                         startBook(request.categoryId, request.title, poetName, request.resolve)
                     }
                     jobs[itemId]?.join()
+                    pending.remove(itemId)
+                    queuedIdsFlow.value = pending.toSet()
                 }
             } finally {
                 queueActiveFlow.value = false
+                queuedIdsFlow.value = emptySet()
             }
         }
     }

@@ -1,6 +1,5 @@
 package net.ganjoorak.app.ui.poets
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
@@ -70,6 +67,7 @@ fun PoetDownloadSheet(detail: PoetDetail, onDismiss: () -> Unit) {
     val items by downloads.items.collectAsState()
     val active by downloads.active.collectAsState()
     val queueActive by downloads.queueActive.collectAsState()
+    val queuedIds by downloads.queuedIds.collectAsState()
     val poetId = "poet:${detail.poet.key}"
     val poetName = detail.poet.nickname?.takeIf { it.isNotBlank() } ?: detail.poet.name
     val books = remember(detail) { poetDownloadBooks(detail) }
@@ -134,10 +132,12 @@ fun PoetDownloadSheet(detail: PoetDetail, onDismiss: () -> Unit) {
             ) {
                 items(books, key = { it.id }) { book ->
                     val view = views.getValue(book.id)
+                    val queued = "book:${book.id}" in queuedIds && view.phase == OfflineUnitPhase.Idle
                     BookDownloadChip(
                         title = book.title,
                         sizeLabel = bookSizeBytes[book.id]?.let { persianByteSize(it) },
                         view = view,
+                        queued = queued,
                         onClick = {
                             when (view.phase) {
                                 OfflineUnitPhase.Idle -> downloads.downloadBooksSequentially(
@@ -197,21 +197,24 @@ private fun BookDownloadChip(
     title: String,
     sizeLabel: String?,
     view: OfflineUnitView,
+    queued: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val fillTarget = when (view.phase) {
-        OfflineUnitPhase.Busy, OfflineUnitPhase.Partial -> (view.percent / 100f).coerceIn(0f, 0.99f)
-        OfflineUnitPhase.Saved, OfflineUnitPhase.Covered -> 1f
-        OfflineUnitPhase.Idle -> 0f
-    }
-    val fill by animateFloatAsState(targetValue = fillTarget, label = "book-dl")
-    val enabled = view.phase != OfflineUnitPhase.Busy && view.phase != OfflineUnitPhase.Covered
-    val status = chipStatus(view, sizeLabel)
+    val enabled = view.phase != OfflineUnitPhase.Busy && view.phase != OfflineUnitPhase.Covered && !queued
+    val status = chipStatus(view, sizeLabel, queued)
     val shape = RoundedCornerShape(50)
-    val fillColor = when (view.phase) {
-        OfflineUnitPhase.Saved, OfflineUnitPhase.Covered -> colors.primary.copy(alpha = 0.22f)
-        else -> colors.primary.copy(alpha = 0.28f)
+    val glyphKind = when {
+        view.phase == OfflineUnitPhase.Saved || view.phase == OfflineUnitPhase.Covered -> DownloadGlyphKind.Done
+        queued || (view.phase == OfflineUnitPhase.Busy && view.percent <= 0) -> DownloadGlyphKind.Indeterminate
+        view.phase == OfflineUnitPhase.Busy || view.phase == OfflineUnitPhase.Partial -> DownloadGlyphKind.Determinate
+        else -> DownloadGlyphKind.Idle
+    }
+    val showLinear = view.phase == OfflineUnitPhase.Busy || view.phase == OfflineUnitPhase.Partial
+    val linearProgress = when {
+        view.phase == OfflineUnitPhase.Busy && view.percent <= 0 -> null
+        showLinear -> (view.percent / 100f).coerceIn(0f, 0.99f)
+        else -> null
     }
     Box(
         Modifier
@@ -220,31 +223,23 @@ private fun BookDownloadChip(
             .background(colors.surfaceContainerHigh)
             .clickable(enabled = enabled, onClick = onClick),
     ) {
-        if (fill > 0f) {
-            Box(Modifier.matchParentSize()) {
-                Box(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxHeight()
-                        .fillMaxWidth(fill)
-                        .background(fillColor),
-                )
-            }
-        }
+        Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(
-                chipIcon(view),
+            DownloadGlyph(
+                kind = glyphKind,
+                progress = view.percent / 100f,
+                modifier = Modifier.size(22.dp),
+                idleIcon = Icons.Filled.Cloud,
+                doneIcon = Icons.Filled.CloudDone,
+                determinateIcon = Icons.Filled.CloudDownload,
+                useCircularForDeterminate = false,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = if (view.phase == OfflineUnitPhase.Saved || view.phase == OfflineUnitPhase.Covered) {
-                    colors.primary
-                } else {
-                    colors.onSurfaceVariant
-                },
+                tint = colors.onSurfaceVariant,
+                doneTint = colors.primary,
             )
             Column(Modifier.weight(1f)) {
                 Text(
@@ -272,16 +267,21 @@ private fun BookDownloadChip(
                 )
             }
         }
+        if (showLinear) {
+            DownloadLinearProgress(
+                progress = linearProgress,
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            )
+        }
+        }
     }
 }
 
-private fun chipIcon(view: OfflineUnitView): ImageVector = when (view.phase) {
-    OfflineUnitPhase.Saved, OfflineUnitPhase.Covered -> Icons.Filled.CloudDone
-    OfflineUnitPhase.Busy, OfflineUnitPhase.Partial -> Icons.Filled.CloudDownload
-    OfflineUnitPhase.Idle -> Icons.Filled.Cloud
-}
-
-private fun chipStatus(view: OfflineUnitView, sizeLabel: String?): String? = when (view.phase) {
+private fun chipStatus(view: OfflineUnitView, sizeLabel: String?, queued: Boolean): String? {
+    if (queued && view.phase == OfflineUnitPhase.Idle) {
+        return if (sizeLabel.isNullOrEmpty()) "در صف" else "در صف · $sizeLabel"
+    }
+    return when (view.phase) {
     OfflineUnitPhase.Busy -> {
         val percent = "${view.percent.toPersianDigits()}٪"
         if (sizeLabel.isNullOrEmpty()) "در حال دریافت $percent" else "$percent · $sizeLabel"
@@ -293,4 +293,5 @@ private fun chipStatus(view: OfflineUnitView, sizeLabel: String?): String? = whe
     OfflineUnitPhase.Saved, OfflineUnitPhase.Covered ->
         if (sizeLabel.isNullOrEmpty()) "ذخیره شده" else "ذخیره شده · $sizeLabel"
     OfflineUnitPhase.Idle -> sizeLabel
+    }
 }

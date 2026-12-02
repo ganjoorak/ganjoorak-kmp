@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
@@ -152,6 +151,7 @@ private fun PoetDownloadOpener(detail: PoetDetail, onOpen: () -> Unit) {
     val downloads = AppGraph.instance.downloads
     val items by downloads.items.collectAsState()
     val active by downloads.active.collectAsState()
+    val queuedIds by downloads.queuedIds.collectAsState()
     val poetId = "poet:${detail.poet.key}"
     val books = poetDownloadBooks(detail)
     val views = books.map { offlineUnitView("book:${it.id}", items, active, poetId) }
@@ -159,18 +159,44 @@ private fun PoetDownloadOpener(detail: PoetDetail, onOpen: () -> Unit) {
     val busy = poetView.phase == OfflineUnitPhase.Busy || views.any { it.phase == OfflineUnitPhase.Busy }
     val saved = books.isNotEmpty() && views.all { it.phase == OfflineUnitPhase.Saved || it.phase == OfflineUnitPhase.Covered } ||
         (books.isEmpty() && (poetView.phase == OfflineUnitPhase.Saved || poetView.phase == OfflineUnitPhase.Covered))
-    val icon = when {
-        saved && !busy -> Icons.Filled.CloudDone
-        busy || views.any { it.phase == OfflineUnitPhase.Partial } -> Icons.Filled.CloudDownload
-        else -> Icons.Filled.Cloud
+    val queued = !busy && !saved && books.any { "book:${it.id}" in queuedIds }
+    val busyViews = listOf(poetView).filter { it.phase == OfflineUnitPhase.Busy } + views.filter { it.phase == OfflineUnitPhase.Busy }
+    val hasKnownProgress = busyViews.any { it.percent > 0 }
+    val glyphKind = when {
+        saved && !busy -> DownloadGlyphKind.Done
+        queued || (busy && !hasKnownProgress) -> DownloadGlyphKind.Indeterminate
+        busy -> DownloadGlyphKind.Determinate
+        views.any { it.phase == OfflineUnitPhase.Partial } -> DownloadGlyphKind.Determinate
+        else -> DownloadGlyphKind.Idle
+    }
+    val progress = when {
+        busy && hasKnownProgress ->
+            (busyViews.map { it.percent }.filter { it > 0 }.average().toFloat() / 100f).coerceIn(0f, 0.99f)
+        views.any { it.phase == OfflineUnitPhase.Partial } ->
+            (views.map { v ->
+                when (v.phase) {
+                    OfflineUnitPhase.Partial -> v.percent
+                    OfflineUnitPhase.Saved, OfflineUnitPhase.Covered -> 100
+                    else -> 0
+                }
+            }.average().toFloat() / 100f).coerceIn(0f, 0.99f)
+        else -> 0f
     }
     val label = when {
         saved && !busy -> "ذخیره شده برای آفلاین"
+        queued -> "در صف دانلود"
         busy -> "در حال ذخیره برای آفلاین"
         else -> "دانلود برای آفلاین"
     }
     IconButton(onClick = onOpen) {
-        Icon(icon, contentDescription = label)
+        DownloadGlyph(
+            kind = glyphKind,
+            progress = progress,
+            modifier = Modifier.size(22.dp),
+            idleIcon = Icons.Filled.Cloud,
+            doneIcon = Icons.Filled.CloudDone,
+            contentDescription = label,
+        )
     }
 }
 
