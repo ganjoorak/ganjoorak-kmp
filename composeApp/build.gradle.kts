@@ -73,6 +73,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.work.runtime.ktx)
+            implementation(libs.androidx.glance.appwidget)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

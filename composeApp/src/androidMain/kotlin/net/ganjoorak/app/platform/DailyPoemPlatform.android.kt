@@ -9,12 +9,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingWorkPolicy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.daily.DailyPoemScheduler
 import net.ganjoorak.app.daily.updateDailyPoemWidgets
 
 actual fun refreshDailyPoemWidget() {
-    runCatching { updateDailyPoemWidgets(AndroidPlatform.context) }
+    CoroutineScope(Dispatchers.Default).launch {
+        runCatching { updateDailyPoemWidgets(AndroidPlatform.context) }
+    }
 }
 
 actual fun rescheduleDailyPoemWork() {
