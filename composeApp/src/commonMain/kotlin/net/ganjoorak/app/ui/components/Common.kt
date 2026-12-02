@@ -189,9 +189,12 @@ fun PoetAvatar(
     onImageLoaded: ((Image) -> Unit)? = null,
     container: Color = MaterialTheme.colorScheme.secondaryContainer,
     content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    /** Poet key; when set, the portrait travels to the poet page (and back) on navigation. */
+    sharedKey: String? = null,
 ) {
     Box(
         modifier
+            .then(if (sharedKey != null) Modifier.navSharedElement("poet-$sharedKey") else Modifier)
             .size(size)
             .clip(CircleShape)
             .background(container),

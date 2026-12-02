@@ -201,7 +201,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
                 AppRow(
                     title = entry.poet.name,
                     meta = listOfNotNull(hijriLifespan(entry.poet.birthYear, entry.poet.deathYear), entry.group).joinToString(" · "),
-                    leading = { PoetAvatar(entry.poet.name, entry.poet.imageUrl, 48.dp) },
+                    leading = { PoetAvatar(entry.poet.name, entry.poet.imageUrl, 48.dp, sharedKey = entry.poet.key) },
                     trailing = { FollowToggle(entry.poet, entry.poet.key in followedKeys) },
                     onClick = { onOpenPoet(entry.poet.key) },
                     modifier = Modifier.fillMaxWidth(),
@@ -235,7 +235,7 @@ private fun PoetTile(entry: PoetEntry, followed: Boolean, onClick: () -> Unit, m
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PoetAvatar(entry.poet.name, entry.poet.imageUrl, 72.dp)
+            PoetAvatar(entry.poet.name, entry.poet.imageUrl, 72.dp, sharedKey = entry.poet.key)
             Text(
                 entry.poet.name,
                 style = MaterialTheme.typography.titleSmall,

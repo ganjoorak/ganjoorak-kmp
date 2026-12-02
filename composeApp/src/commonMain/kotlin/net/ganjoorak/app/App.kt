@@ -1,5 +1,6 @@
 package net.ganjoorak.app
 
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.local.FeedMode
 import net.ganjoorak.app.ui.auth.AuthScreen
 import net.ganjoorak.app.ui.components.AdaptiveSheet
+import net.ganjoorak.app.ui.components.LocalNavSharedTransitionScope
 import net.ganjoorak.app.ui.components.AppActions
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.WindowSizeClassProvider
@@ -208,7 +210,15 @@ private fun AppShell() {
             onSelect = selectMenu,
             onOpenSearch = openSearch,
             onOpenPoem = { backStack.open(it.route()) },
-            navContent = { AppNavDisplay(backStack, onEditFollowing = { pickingPoets = true }) },
+            navContent = {
+                // One shared-transition scope around the NavDisplay, so a poet portrait or a poem
+                // title can travel between destinations (see navSharedElement).
+                SharedTransitionLayout(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalNavSharedTransitionScope provides this) {
+                        AppNavDisplay(backStack, onEditFollowing = { pickingPoets = true })
+                    }
+                }
+            },
         )
 
         if (menuOpen) {

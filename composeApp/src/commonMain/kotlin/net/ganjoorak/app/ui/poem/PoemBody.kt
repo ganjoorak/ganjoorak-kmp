@@ -2,6 +2,7 @@ package net.ganjoorak.app.ui.poem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import net.ganjoorak.app.ui.components.navSharedBounds
 import net.ganjoorak.app.data.account.quoteLineIndex
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -79,6 +80,7 @@ fun PoemHeader(
         }
         Text(
             poem.title,
+            modifier = Modifier.navSharedBounds("poem-title-${poem.ref.key}"),
             style = MaterialTheme.typography.headlineSmall.copy(fontFamily = LocalPoemStyle.current.fontFamily),
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

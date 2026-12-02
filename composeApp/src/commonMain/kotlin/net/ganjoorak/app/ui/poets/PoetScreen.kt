@@ -231,7 +231,7 @@ private fun PoetHero(
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                PoetAvatar(poet.name, poet.imageUrl, 88.dp, onImageLoaded = { portraitImage = it })
+                PoetAvatar(poet.name, poet.imageUrl, 88.dp, onImageLoaded = { portraitImage = it }, sharedKey = poet.key)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(poet.nickname ?: poet.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     poet.nickname?.takeIf { it != poet.name }?.let {

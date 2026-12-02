@@ -148,7 +148,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
                                 Modifier.width(72.dp).clip(MaterialTheme.shapes.medium).clickable { onOpenPoet(poet.key) }.padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                PoetAvatar(poet.name, poet.imageUrl, 52.dp)
+                                PoetAvatar(poet.name, poet.imageUrl, 52.dp, sharedKey = poet.key)
                                 Text(poet.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
