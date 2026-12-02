@@ -3,7 +3,9 @@ package net.ganjoorak.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -217,7 +219,18 @@ private val AppShapes = Shapes(
     medium = RoundedCornerShape(14.dp),
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
+    largeIncreased = RoundedCornerShape(24.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp),
 )
+
+/** The expressive motion scheme with its spatial springs taken from [MotionTokens]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val AppMotion: MotionScheme = object : MotionScheme by MotionScheme.expressive() {
+    override fun <T> defaultSpatialSpec() = MotionTokens.spatial<T>()
+    override fun <T> fastSpatialSpec() = MotionTokens.fast<T>()
+    override fun <T> slowSpatialSpec() = MotionTokens.slow<T>()
+}
 
 /** How poem text is rendered; derived from [AppSettings]. */
 @Immutable
@@ -311,7 +324,13 @@ fun GanjoorakTheme(settings: AppSettings, content: @Composable () -> Unit) {
     )
 
     SystemBarsEffect(lightBackground = !dark)
-    MaterialTheme(colorScheme = colors, typography = Typography().withFont(uiFont), shapes = AppShapes) {
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    MaterialExpressiveTheme(
+        colorScheme = colors,
+        motionScheme = AppMotion,
+        shapes = AppShapes,
+        typography = Typography().withFont(uiFont),
+    ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
             LocalPoemStyle provides poemStyle,
