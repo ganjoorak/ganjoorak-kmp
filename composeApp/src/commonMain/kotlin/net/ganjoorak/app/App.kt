@@ -303,6 +303,7 @@ private fun AppNavDisplay(backStack: MutableList<NavKey>, onEditFollowing: () ->
                     onOpenCategory = openCategory,
                     onOpenPoets = { backStack.open(PoetsRoute) },
                     onOpenLogin = { backStack.open(LoginRoute(false), singleTop = true) },
+                    onOpenProfile = { backStack.open(ProfileRoute, singleTop = true) },
                 )
             }
             entry<ExploreRoute> { ExploreScreen(onBack = tabBack, onOpenPoem = openPoem, onOpenPoet = openPoet) }

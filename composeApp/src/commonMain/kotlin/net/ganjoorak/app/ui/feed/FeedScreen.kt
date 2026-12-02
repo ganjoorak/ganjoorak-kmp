@@ -34,6 +34,9 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,18 +44,30 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.launch
 import net.ganjoorak.app.AppGraph
 import net.ganjoorak.app.data.CategoryRef
 import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.data.PoemRef
 import net.ganjoorak.app.data.PoetSource
+import net.ganjoorak.app.data.Verse
+import net.ganjoorak.app.data.account.AccountException
+import net.ganjoorak.app.data.account.MAX_QUOTE_LINES
+import net.ganjoorak.app.data.account.libraryKey
+import net.ganjoorak.app.data.account.quoteLineIndex
+import net.ganjoorak.app.data.account.quoteLines
 import net.ganjoorak.app.data.local.FeedMode
+import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.components.EmptyStateIcon
 import net.ganjoorak.app.ui.components.ErrorBox
@@ -60,11 +75,14 @@ import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.UnderlineTabs
 import net.ganjoorak.app.ui.components.tabSwipe
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
+import net.ganjoorak.app.ui.poem.LineSelection
 import net.ganjoorak.app.ui.poem.PoemFloatingControls
-import net.ganjoorak.app.ui.poem.poemChromeBottomSpace
 import net.ganjoorak.app.ui.poem.PoemHeader
+import net.ganjoorak.app.ui.poem.PoemSelectionBar
+import net.ganjoorak.app.ui.poem.PoemSelectionChrome
 import net.ganjoorak.app.ui.poem.coupletNumbers
 import net.ganjoorak.app.ui.poem.poemBlocks
+import net.ganjoorak.app.ui.poem.poemChromeBottomSpace
 import net.ganjoorak.app.ui.poem.sideBySide
 import net.ganjoorak.app.ui.share.ShareSheet
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
@@ -82,15 +100,21 @@ fun FeedScreen(
     onOpenCategory: (Int) -> Unit,
     onOpenPoets: () -> Unit,
     onOpenLogin: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val graph = AppGraph.instance
     val vm = viewModel { FeedViewModel(graph.repository, graph.settings) }
     val state by vm.state.collectAsState()
     val settings by graph.settings.settings.collectAsState()
     val saved by graph.library.savedPoems.collectAsState()
+    val account by graph.accounts.session.collectAsState()
     val player by graph.player.state.collectAsState()
     val recitationListHost = LocalRecitationListHost.current
-    var sharing by remember { mutableStateOf<Poem?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var shareTarget by remember { mutableStateOf<Pair<Poem, Set<Int>>?>(null) }
+    var selection by remember { mutableStateOf<LineSelection?>(null) }
+    var savingQuote by remember { mutableStateOf(false) }
 
     val eyebrow: @Composable () -> Unit = {
         UnderlineTabs(
@@ -109,7 +133,16 @@ fun FeedScreen(
     }
 
     var visiblePage by remember { mutableStateOf(0) }
-    LaunchedEffect(state.source.mode) { visiblePage = 0 }
+    LaunchedEffect(state.source.mode) {
+        visiblePage = 0
+        selection = null
+    }
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = selection != null,
+        onBackCompleted = { selection = null },
+    )
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
@@ -164,7 +197,10 @@ fun FeedScreen(
                         val pager = rememberPagerState(pageCount = { pane.poems.size + 1 })
                         LaunchedEffect(pane.generation) { pager.scrollToPage(0) }
                         val current = pane.poems.getOrNull(pager.currentPage)
-                        LaunchedEffect(current?.ref) { current?.let(graph.library::recordRead) }
+                        LaunchedEffect(current?.ref) {
+                            current?.let(graph.library::recordRead)
+                            selection = null
+                        }
                         LaunchedEffect(pager) {
                             snapshotFlow { pager.currentPage }.collect {
                                 vm.onPageVisible(it)
@@ -187,6 +223,16 @@ fun FeedScreen(
                                     onOpenPoet = onOpenPoet,
                                     onOpenCategory = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
                                     onOpen = { onOpenPoem(poem.ref) },
+                                    selection = selection.takeIf { current?.ref == poem.ref },
+                                    onSelectVerse = { verse ->
+                                        if (current?.ref == poem.ref) {
+                                            val line = poem.quoteLineIndex(verse)
+                                            if (line != null) selection = (selection ?: LineSelection()).toggle(line)
+                                        }
+                                    },
+                                    onSeekVerse = { verse ->
+                                        if (player.poemRef == poem.ref) graph.player.seekToVerse(verse.order)
+                                    },
                                 )
                                 pane.error != null -> ErrorBox(pane.error!!, onRetry = vm::retry)
                                 else -> LoadingBox()
@@ -203,12 +249,70 @@ fun FeedScreen(
         val hidePoemActions = state.isFollowedMode || state.isFollowingEmpty
         val showPoemChrome = !usesSideNavigation || !hidePoemActions
         val current = state.poems.getOrNull(visiblePage)
+        val currentSelection = selection
+        val selectionChrome = if (currentSelection != null && current != null && !hidePoemActions) {
+            PoemSelectionChrome(
+                count = currentSelection.count,
+                signedIn = account.isSignedIn,
+                saving = savingQuote,
+                onClose = { selection = null },
+                onSave = save@{
+                    val range = currentSelection.range
+                    if (savingQuote || range == null) return@save
+                    val last = minOf(range.last, range.first + MAX_QUOTE_LINES - 1)
+                    savingQuote = true
+                    scope.launch {
+                        try {
+                            graph.accounts.api.createQuote(current.libraryKey(), range.first, last)
+                            selection = null
+                            val message = if (account.user?.isPublic == false) {
+                                "در صفحهٔ شما گذاشته شد. نمایه‌تان خصوصی است؛ فقط خودتان آن را می‌بینید."
+                            } else {
+                                "در صفحهٔ شما گذاشته شد"
+                            }
+                            val result = snackbar.showSnackbar(message, actionLabel = "دیدن در نمایه")
+                            if (result == SnackbarResult.ActionPerformed) onOpenProfile()
+                        } catch (error: AccountException) {
+                            if (error.status == 401) {
+                                val result = snackbar.showSnackbar("برای اشتراک وارد شوید", actionLabel = "ورود")
+                                if (result == SnackbarResult.ActionPerformed) onOpenLogin()
+                            } else {
+                                snackbar.showSnackbar(error.message?.takeIf { it.isNotBlank() } ?: "ذخیره نشد. دوباره امتحان کنید.")
+                            }
+                        } catch (_: Exception) {
+                            snackbar.showSnackbar("ذخیره نشد. دوباره امتحان کنید.")
+                        } finally {
+                            savingQuote = false
+                        }
+                    }
+                },
+                onLogin = {
+                    scope.launch {
+                        val result = snackbar.showSnackbar("برای گذاشتن تکه در صفحهٔ خود وارد شوید", actionLabel = "ورود")
+                        if (result == SnackbarResult.ActionPerformed) onOpenLogin()
+                    }
+                },
+                onCopy = {
+                    val lines = current.quoteLines().slice(currentSelection.lines.sorted())
+                    val text = if (current.poetName.isNotBlank()) lines.joinToString("\n") + "\n- ${current.poetName}" else lines.joinToString("\n")
+                    copyText(text)
+                    selection = null
+                    scope.launch { snackbar.showSnackbar("کپی شد") }
+                },
+                onShare = {
+                    shareTarget = current to currentSelection.lines
+                    selection = null
+                },
+            )
+        } else {
+            null
+        }
         if (showPoemChrome) PoemFloatingControls(
             poem = current.takeUnless { hidePoemActions },
             isSaved = current != null && saved.any { it.ref == current.ref },
             isPlaying = current != null && player.poemRef == current.ref && player.isPlaying,
             onToggleSave = { current?.let(graph.library::toggleSaved) },
-            onShare = { sharing = current },
+            onShare = { selection = LineSelection() },
             onPlay = {
                 current?.let { poem -> if (player.poemRef == poem.ref) graph.player.toggle() else graph.player.play(poem) }
             },
@@ -219,10 +323,20 @@ fun FeedScreen(
                 }
             },
             onOpenPoet = onOpenPoet,
+            selection = selectionChrome,
         )
+        if (usesSideNavigation && selectionChrome != null) {
+            PoemSelectionBar(
+                selectionChrome,
+                Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+            )
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = poemChromeBottomSpace()))
     }
 
-    sharing?.let { poem -> ShareSheet(poem, onDismiss = { sharing = null }) }
+    shareTarget?.let { (poem, lines) ->
+        ShareSheet(poem, onDismiss = { shareTarget = null }, lines = lines)
+    }
 }
 
 @Composable
@@ -232,9 +346,15 @@ private fun FeedPage(
     onOpenPoet: (String) -> Unit,
     onOpenCategory: ((CategoryRef) -> Unit)?,
     onOpen: () -> Unit,
+    selection: LineSelection?,
+    onSelectVerse: (Verse) -> Unit,
+    onSeekVerse: (Verse) -> Unit,
 ) {
     val style = LocalPoemStyle.current
     val numbers = remember(poem) { coupletNumbers(poem.blocks) }
+    val onVerseClick: (Verse) -> Unit = { verse ->
+        if (selection != null) onSelectVerse(verse) else onSeekVerse(verse)
+    }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         // Title, poet and book trail stay pinned; only the verses scroll.
         Box(
@@ -252,7 +372,15 @@ private fun FeedPage(
                 modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
                 contentPadding = PaddingValues(bottom = poemChromeBottomSpace()),
             ) {
-                poemBlocks(poem, numbers, sideBySide, activeVerse, onVerseClick = null)
+                poemBlocks(
+                    poem,
+                    numbers,
+                    sideBySide,
+                    activeVerse,
+                    onVerseClick = onVerseClick,
+                    selectedLines = selection?.lines,
+                    onVerseLongClick = onSelectVerse,
+                )
             }
         }
     }
