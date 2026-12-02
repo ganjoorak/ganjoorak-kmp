@@ -287,7 +287,7 @@ private fun PoemReader(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
-            contentPadding = PaddingValues(top = with(LocalDensity.current) { headerPx.toDp() }, bottom = poemChromeBottomSpace()),
+            contentPadding = PaddingValues(top = with(LocalDensity.current) { headerScroll.contentTop(headerPx).toDp() }, bottom = poemChromeBottomSpace()),
         ) {
             poemBlocks(
                 poem,

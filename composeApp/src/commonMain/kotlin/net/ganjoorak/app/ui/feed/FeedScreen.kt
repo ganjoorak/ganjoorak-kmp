@@ -40,10 +40,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
-import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,28 +135,33 @@ fun FeedScreen(
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val eyebrow: @Composable () -> Unit = {
         val modes = listOf(FeedMode.All, FeedMode.Following, FeedMode.Followed)
-        // Three equal toggles that always fit; a ButtonGroup would push the third into an overflow menu on narrow phones.
+        // Single-select filter chips (Material's lighter alternative to a segmented row), 48dp touch targets.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             modes.forEach { mode ->
-                ToggleButton(
-                    checked = settings.feedMode == mode,
-                    onCheckedChange = { graph.settings.setFeedMode(mode) },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) {
-                    Text(
-                        when (mode) {
-                            FeedMode.All -> "همه"
-                            FeedMode.Following -> "علاقه‌مندی‌ها"
-                            FeedMode.Followed -> "دنبال‌شده‌ها"
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                val selected = settings.feedMode == mode
+                FilterChip(
+                    selected = selected,
+                    onClick = { graph.settings.setFeedMode(mode) },
+                    label = {
+                        Text(
+                            when (mode) {
+                                FeedMode.All -> "همه"
+                                FeedMode.Following -> "علاقه‌مندی‌ها"
+                                FeedMode.Followed -> "دنبال‌شده‌ها"
+                            },
+                            maxLines = 1,
+                        )
+                    },
+                    leadingIcon = if (selected) {
+                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
@@ -292,7 +299,7 @@ fun FeedScreen(
                 .graphicsLayer { translationY = headerScroll.offset }
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { eyebrowPx = it.height }
-                .padding(top = 4.dp, bottom = 8.dp),
+                .padding(top = 4.dp),
         ) {
             eyebrow()
         }
@@ -418,7 +425,7 @@ private fun FeedPage(
             val sideBySide = style.sideBySide(minOf(maxWidth, 900.dp))
             LazyColumn(
                 modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
-                contentPadding = PaddingValues(top = with(LocalDensity.current) { headerPx.toDp() }, bottom = poemChromeBottomSpace()),
+                contentPadding = PaddingValues(top = with(LocalDensity.current) { headerScroll.contentTop(headerPx, isCurrent).toDp() }, bottom = poemChromeBottomSpace()),
             ) {
                 poemBlocks(
                     poem,

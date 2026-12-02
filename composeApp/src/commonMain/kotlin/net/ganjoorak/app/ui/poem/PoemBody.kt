@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,7 +111,7 @@ fun PoemHeader(
 }
 
 
-/** One chip in the under-title trail: fixed height and stadium shape on every poem. */
+/** One chip in the under-title trail: a Material assist chip, so it has a 48dp touch target. */
 @Composable
 private fun HeaderTrailChip(
     label: String,
@@ -117,26 +119,27 @@ private fun HeaderTrailChip(
     onClick: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
-    val background = if (emphasized) colors.secondaryContainer else colors.surfaceContainerHigh
+    val container = if (emphasized) colors.secondaryContainer else colors.surfaceContainerHigh
     val content = if (emphasized) colors.onSecondaryContainer else colors.onSurfaceVariant
-    Row(
-        Modifier
-            .height(32.dp)
-            .clip(CircleShape)
-            .background(background)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
-            color = content,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    AssistChip(
+        onClick = onClick ?: {},
+        enabled = onClick != null,
+        label = {
+            Text(
+                label,
+                fontWeight = if (emphasized) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = container,
+            labelColor = content,
+            disabledContainerColor = container,
+            disabledLabelColor = content,
+        ),
+        border = null,
+    )
 }
 
 /** Adds one lazy item per [PoemBlock]; keys are `"b<index>"`. */
