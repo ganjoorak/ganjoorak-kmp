@@ -19,7 +19,7 @@ import net.ganjoorak.app.data.account.MAX_HISTORY
 
 enum class ThemeMode { System, Light, Dark, Paper, Dynamic }
 
-enum class PoemFont { Vazirmatn, Samim, Tanha, Shabnam, Gandom, Parastoo, Sahel, Nahid, IranNastaliq }
+enum class PoemFont { Vazirmatn, Samim, Tanha, Shabnam, Gandom, Parastoo, Sahel, Nahid }
 
 enum class CoupletLayout { Auto, Stacked, SideBySide }
 
@@ -36,7 +36,8 @@ data class FollowedPoet(val key: String, val name: String, val slug: String = ""
 @Serializable
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.Dark,
-    val poemFont: PoemFont = PoemFont.Vazirmatn,
+    // A saved font that no longer exists (IranNastaliq) decodes to this default (coerceInputValues).
+    val poemFont: PoemFont = PoemFont.Parastoo,
     val fontScale: Float = 1f,
     val coupletLayout: CoupletLayout = CoupletLayout.Auto,
     val showVerseNumbers: Boolean = false,
