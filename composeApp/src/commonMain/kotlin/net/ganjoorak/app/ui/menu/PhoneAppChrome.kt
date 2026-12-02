@@ -1,5 +1,11 @@
 package net.ganjoorak.app.ui.menu
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -9,8 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
@@ -22,7 +32,7 @@ import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.player.NowPlayingStripHeight
-import net.ganjoorak.app.ui.player.PlayerSheet
+import net.ganjoorak.app.ui.theme.MotionTokens
 
 /** Gap between the pill and the bottom edge, above the system gesture bar. */
 val FloatingNavBottomMargin = 12.dp
@@ -35,7 +45,8 @@ private val ContentClearance = 8.dp
  * (+ the now-playing strip while it shows) + bottom margin + the
  * navigation-bars inset (+ a little clearance). Screens read it through
  * [LocalPersistentNavPadding], so no verse or list item is ever hidden
- * behind the pill.
+ * behind the pill. The expanded recitation menu is not reserved: it floats
+ * over the poem, same as the old sheet, so the page does not jump.
  */
 @Composable
 fun floatingNavBottomReserve(stripVisible: Boolean): Dp {
@@ -54,7 +65,7 @@ fun persistentBottomReserve(stripVisible: Boolean): Dp = floatingNavBottomReserv
  * slides down on scroll and returns on scroll up ([BottomBarScrollBehavior],
  * copied verbatim from Twine, through [LocalBottomBarHideState]); while a
  * recitation is loaded it never hides, so the player stays reachable. The
- * full player opens as a sheet from the pill's now-playing strip.
+ * recitation menu expands out of this same pill, with a dim scrim behind it.
  */
 @Composable
 fun PhoneAppChrome(
@@ -66,6 +77,8 @@ fun PhoneAppChrome(
     val actions = LocalAppActions.current
     val listHost = LocalRecitationListHost.current
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    var collapsedHeightPx by remember { mutableStateOf(0f) }
+    val expanded = listHost.open
 
     DisposableEffect(hideState) {
         onDispose { hideState.setChromeHeightPx(0f) }
@@ -73,16 +86,39 @@ fun PhoneAppChrome(
 
     Box(Modifier.fillMaxSize().nestedScroll(behavior.nestedScrollConnection)) {
         navContent()
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(MotionTokens.fast()),
+            exit = fadeOut(MotionTokens.fast()),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { listHost.open = false },
+                    ),
+            )
+        }
         AppPill(
             onOpenMenu = actions.openMenu,
             onOpenPlayer = { listHost.open = true },
+            onOpenPoem = onOpenPoem,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .graphicsLayer { translationY = -behavior.state.heightOffset }
-                .onSizeChanged { hideState.setChromeHeightPx(it.height.toFloat()) }
+                .graphicsLayer { translationY = if (expanded) 0f else -behavior.state.heightOffset }
+                .onSizeChanged { size ->
+                    if (!expanded) {
+                        collapsedHeightPx = size.height.toFloat()
+                        hideState.setChromeHeightPx(size.height.toFloat())
+                    } else if (collapsedHeightPx > 0f) {
+                        hideState.setChromeHeightPx(collapsedHeightPx)
+                    }
+                }
                 .padding(horizontal = 12.dp)
                 .padding(bottom = if (isDesktop) 16.dp else FloatingNavBottomMargin + navBarsBottom),
         )
-        PlayerSheet(onOpenPoem = onOpenPoem)
     }
 }

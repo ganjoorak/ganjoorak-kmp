@@ -85,6 +85,7 @@ fun NowPlayingStrip(
     onPlayPauseLongClick: (() -> Unit)?,
     onStopClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    playButtonModifier: Modifier = Modifier,
 ) {
     val pill = LocalPillColors.current
     Column(modifier.fillMaxWidth()) {
@@ -108,6 +109,7 @@ fun NowPlayingStrip(
                 busy = isBuffering,
                 onClick = onPlayPauseClick,
                 onLongClick = onPlayPauseLongClick,
+                modifier = playButtonModifier,
             )
             Text(
                 label,
@@ -155,9 +157,10 @@ private fun StripButton(
     busy: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        Modifier
+        modifier
             .size(StripButtonSize)
             .clip(CircleShape)
             .then(if (background != null) Modifier.background(background) else Modifier)

@@ -97,6 +97,8 @@ fun ExpandedPlayer(
     state: PlayerState,
     onOpenPoem: ((PoemRef) -> Unit)?,
     modifier: Modifier = Modifier,
+    playButtonModifier: Modifier = Modifier,
+    onPlayClick: (() -> Unit)? = null,
 ) {
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
@@ -206,7 +208,12 @@ fun ExpandedPlayer(
                     }
                 }
 
-                BigPlayPauseButton(player = player, state = state)
+                BigPlayPauseButton(
+                    player = player,
+                    state = state,
+                    modifier = playButtonModifier,
+                    onPlayClick = onPlayClick,
+                )
 
                 Row(
                     modifier = Modifier.weight(1f),
@@ -257,7 +264,12 @@ private fun formatSpeed(speed: Float): String {
  * further on press ([net.ganjoorak.app.ui.components.playButtonShape]).
  */
 @Composable
-private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
+private fun BigPlayPauseButton(
+    player: PlayerController,
+    state: PlayerState,
+    modifier: Modifier = Modifier,
+    onPlayClick: (() -> Unit)? = null,
+) {
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
     val isPlaying = state.isPlaying || state.isBuffering
@@ -272,7 +284,7 @@ private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
 
     Box(
         modifier =
-            Modifier.size(64.dp)
+            modifier.size(64.dp)
                 .graphicsLayer {
                     scaleX = buttonScale
                     scaleY = buttonScale
@@ -284,7 +296,7 @@ private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
                     indication = ripple(color = pill.onAccent),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        player.toggle()
+                        (onPlayClick ?: player::toggle).invoke()
                     },
                 )
                 .semantics {
