@@ -58,7 +58,7 @@ fun AppMenu(
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         StoriesRow(people = stories, isUnseen = isUnseen, onOpen = onOpenStory)
         Column(Modifier.padding(vertical = 8.dp)) {
-            MenuItem(Icons.Filled.Home, "فید", current == MenuTarget.Home) { onSelect(MenuTarget.Home) }
+            MenuItem(Icons.Filled.Home, "خانه", current == MenuTarget.Home) { onSelect(MenuTarget.Home) }
             MenuItem(Icons.Filled.People, "شاعران", current == MenuTarget.Poets) { onSelect(MenuTarget.Poets) }
             MenuItem(Icons.Filled.Explore, "کاوش", current == MenuTarget.Explore) { onSelect(MenuTarget.Explore) }
             MenuItem(Icons.Filled.Search, "جست‌وجو", current == MenuTarget.Search) { onSelect(MenuTarget.Search) }

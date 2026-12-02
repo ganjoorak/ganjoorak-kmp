@@ -123,7 +123,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
 
     AppPage(
         title = "شاعران",
-        subtitle = "${all.size.toPersianDigits()} شاعر از گنجور و اکولالیا. به علاقه‌مندی‌ها اضافه کنید تا فید «علاقه‌مندی‌ها» از آن‌ها پر شود.",
+        subtitle = "${all.size.toPersianDigits()} شاعر از گنجور و اکولالیا. به علاقه‌مندی‌ها اضافه کنید تا «علاقه‌مندی‌ها» در خانه از آن‌ها پر شود.",
         onBack = onBack,
         actions = {
             IconButton(onClick = { view = if (view == PoetsView.Grid) PoetsView.List else PoetsView.Grid }) {

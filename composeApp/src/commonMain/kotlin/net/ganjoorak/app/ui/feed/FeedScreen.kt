@@ -202,7 +202,7 @@ fun FeedScreen(
                     pane.isFollowingEmpty -> Box(Modifier.padding(top = eyebrowDp)) {
                         FeedEmpty(
                             title = "هنوز شاعری به علاقه‌مندی‌ها اضافه نکرده‌اید",
-                            body = "شاعران را به علاقه‌مندی‌ها اضافه کنید تا این فید فقط از شعرهای آن‌ها پر شود. فید «همه» همچنان از همهٔ شاعران است.",
+                            body = "شاعران را به علاقه‌مندی‌ها اضافه کنید تا خانه فقط از شعرهای آن‌ها پر شود. تب «همه» همچنان از همهٔ شاعران است.",
                             primary = "دیدن شاعران" to onOpenPoets,
                             secondary = "بازگشت به همه" to { graph.settings.setFeedMode(FeedMode.All) },
                         )

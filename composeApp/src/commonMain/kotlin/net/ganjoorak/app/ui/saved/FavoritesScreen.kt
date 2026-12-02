@@ -217,7 +217,7 @@ private fun poemsContent(
                 "هنوز شعری ذخیره نکرده‌اید",
                 Modifier.height(320.dp),
                 body = "روی آیکن قلب در صفحهٔ شعر بزنید تا اینجا بماند.",
-                action = { Button(onClick = onOpenFeed) { Text("رفتن به فید") } },
+                action = { Button(onClick = onOpenFeed) { Text("رفتن به خانه") } },
             )
         } else {
             MessageBox(Icons.Filled.History, "هنوز شعری نخوانده‌اید", Modifier.height(320.dp))
