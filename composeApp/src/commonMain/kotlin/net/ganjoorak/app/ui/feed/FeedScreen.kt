@@ -92,6 +92,11 @@ import net.ganjoorak.app.ui.components.tabSwipe
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.poem.LineSelection
 import net.ganjoorak.app.ui.poem.PoemFloatingControls
+import net.ganjoorak.app.ui.poem.BeytTarget
+import net.ganjoorak.app.ui.poem.VerseDetailsSheet
+import net.ganjoorak.app.ui.poem.beytFor
+import net.ganjoorak.app.ui.poem.copyBeyt
+import net.ganjoorak.app.ui.poem.saveBeytQuote
 import net.ganjoorak.app.ui.poem.PoemHeader
 import net.ganjoorak.app.ui.poem.PoemSelectionBar
 import net.ganjoorak.app.ui.poem.PoemSelectionChrome
@@ -128,6 +133,7 @@ fun FeedScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var shareTarget by remember { mutableStateOf<Pair<Poem, Set<Int>>?>(null) }
+    var beytTarget by remember { mutableStateOf<Pair<Poem, BeytTarget>?>(null) }
     var selection by remember { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
 
@@ -267,6 +273,8 @@ fun FeedScreen(
                                             if (line != null) selection = (selection ?: LineSelection()).toggle(line)
                                         }
                                     },
+                                    audioPlaying = player.poemRef == poem.ref && player.isPlaying,
+                                    onOpenBeyt = { verse -> beytTarget = poem to poem.beytFor(verse) },
                                     onSeekVerse = { verse ->
                                         if (player.poemRef == poem.ref) graph.player.seekToVerse(verse.order)
                                     },
@@ -392,6 +400,26 @@ fun FeedScreen(
     shareTarget?.let { (poem, lines) ->
         ShareSheet(poem, onDismiss = { shareTarget = null }, lines = lines)
     }
+
+    beytTarget?.let { (beytPoem, beyt) ->
+        VerseDetailsSheet(
+            poem = beytPoem,
+            beyt = beyt,
+            onDismiss = { beytTarget = null },
+            onQuote = {
+                beytTarget = null
+                saveBeytQuote(scope, snackbar, beytPoem, beyt, account.isSignedIn, onOpenLogin, onOpenProfile)
+            },
+            onCopy = {
+                beytTarget = null
+                copyBeyt(scope, snackbar, beytPoem, beyt)
+            },
+            onShareImage = {
+                beytTarget = null
+                shareTarget = beytPoem to beyt.quoteLineIndices
+            },
+        )
+    }
 }
 
 @Composable
@@ -401,6 +429,8 @@ private fun FeedPage(
     onOpen: () -> Unit,
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
+    audioPlaying: Boolean,
+    onOpenBeyt: (Verse) -> Unit,
     onSeekVerse: (Verse) -> Unit,
     headerScroll: HeaderScroll,
     isCurrent: Boolean,
@@ -409,7 +439,13 @@ private fun FeedPage(
     val style = LocalPoemStyle.current
     val numbers = remember(poem) { coupletNumbers(poem.blocks) }
     val onVerseClick: (Verse) -> Unit = { verse ->
-        if (selection != null) onSelectVerse(verse) else onSeekVerse(verse)
+        if (selection != null) {
+            onSelectVerse(verse)
+        } else if (audioPlaying) {
+            onSeekVerse(verse)
+        } else {
+            onOpenBeyt(verse)
+        }
     }
     var headerPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(isCurrent, headerPx) { if (isCurrent && headerPx > 0) headerScroll.setHeight(headerPx.toFloat()) }

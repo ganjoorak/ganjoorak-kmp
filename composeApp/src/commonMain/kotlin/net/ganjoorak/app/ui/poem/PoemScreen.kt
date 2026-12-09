@@ -98,6 +98,7 @@ fun PoemScreen(
     var shareLines by remember { mutableStateOf<Set<Int>?>(null) }
     var selection by remember(ref) { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
+    var beytTarget by remember { mutableStateOf<Pair<Poem, BeytTarget>?>(null) }
     val state by loader.state.collectAsState()
     val saved by graph.library.savedPoems.collectAsState()
     val account by graph.accounts.session.collectAsState()
@@ -118,6 +119,7 @@ fun PoemScreen(
                 player = graph.player,
                 onOpenPoem = onOpenPoem,
                 selection = selection,
+                onOpenBeyt = { verse -> s.value.let { beytTarget = it to it.beytFor(verse) } },
                 onSelectVerse = { verse ->
                     val index = s.value.quoteLineIndex(verse)
                     if (index != null) {
@@ -248,6 +250,26 @@ fun PoemScreen(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = poemChromeBottomSpace()))
     }
     if (sharing && poem != null) ShareSheet(poem, onDismiss = { sharing = false; shareLines = null }, lines = shareLines)
+
+    beytTarget?.let { (beytPoem, beyt) ->
+        VerseDetailsSheet(
+            poem = beytPoem,
+            beyt = beyt,
+            onDismiss = { beytTarget = null },
+            onQuote = {
+                beytTarget = null
+                saveBeytQuote(scope, snackbar, beytPoem, beyt, account.isSignedIn, onOpenLogin, onOpenProfile)
+            },
+            onCopy = {
+                beytTarget = null
+                copyBeyt(scope, snackbar, beytPoem, beyt)
+            },
+            onShareImage = {
+                beytTarget = null
+                shareLines = beyt.quoteLineIndices; sharing = true
+            },
+        )
+    }
 }
 
 @Composable
@@ -257,6 +279,7 @@ private fun PoemReader(
     onOpenPoem: (PoemRef) -> Unit,
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
+    onOpenBeyt: (Verse) -> Unit,
 ) {
     val style = LocalPoemStyle.current
     val playerState by player.state.collectAsState()
@@ -268,8 +291,10 @@ private fun PoemReader(
     val onVerseClick: (Verse) -> Unit = { verse ->
         if (selection != null) {
             onSelectVerse(verse)
-        } else if (isCurrent) {
+        } else if (isCurrent && playerState.isPlaying) {
             player.seekToVerse(verse.order)
+        } else {
+            onOpenBeyt(verse)
         }
     }
 
