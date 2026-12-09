@@ -259,8 +259,6 @@ fun FeedScreen(
                                 poem != null -> FeedPage(
                                     poem = poem,
                                     activeVerse = player.activeVerseOrder.takeIf { player.poemRef == poem.ref },
-                                    onOpenPoet = onOpenPoet,
-                                    onOpenCategory = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
                                     onOpen = { onOpenPoem(poem.ref) },
                                     selection = selection.takeIf { current?.ref == poem.ref },
                                     onSelectVerse = { verse ->
@@ -379,6 +377,7 @@ fun FeedScreen(
                 }
             },
             onOpenPoet = onOpenPoet,
+            onOpenCategory = onOpenCategory,
             selection = selectionChrome,
         )
         if (usesSideNavigation && selectionChrome != null) {
@@ -399,8 +398,6 @@ fun FeedScreen(
 private fun FeedPage(
     poem: Poem,
     activeVerse: Int?,
-    onOpenPoet: (String) -> Unit,
-    onOpenCategory: ((CategoryRef) -> Unit)?,
     onOpen: () -> Unit,
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
@@ -445,7 +442,7 @@ private fun FeedPage(
                 .clickable(onClick = onOpen),
             contentAlignment = Alignment.TopCenter,
         ) {
-            PoemHeader(poem, onPoetClick = onOpenPoet, onCategoryClick = onOpenCategory, modifier = Modifier.widthIn(max = 900.dp))
+            PoemHeader(poem, modifier = Modifier.widthIn(max = 900.dp))
         }
     }
 }

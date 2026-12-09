@@ -7,8 +7,6 @@ import net.ganjoorak.app.data.account.quoteLineIndex
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +29,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import net.ganjoorak.app.data.CategoryRef
 import net.ganjoorak.app.data.Poem
 import net.ganjoorak.app.data.PoemBlock
 import net.ganjoorak.app.data.Verse
@@ -56,15 +53,11 @@ fun coupletNumbers(blocks: List<PoemBlock>): IntArray {
 }
 
 /**
- * The site's title section: an optional eyebrow (the feed switch), the poem title,
- * and a plain-text trail (poet, book) under it.
+ * The site's title section: an optional eyebrow (the feed switch) and the poem title.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PoemHeader(
     poem: Poem,
-    onPoetClick: ((String) -> Unit)?,
-    onCategoryClick: ((CategoryRef) -> Unit)?,
     modifier: Modifier = Modifier,
     eyebrow: (@Composable () -> Unit)? = null,
 ) {
@@ -84,51 +77,7 @@ fun PoemHeader(
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        // Plain text path under the title (poet, book, section) with a muted separator between items.
-        // It wraps onto a second line on long trails; the RTL layout puts the poet on the right.
-        val poetClick = poem.poetKey?.let { key -> onPoetClick?.let { { it(key) } } }
-        val trail = buildList<Pair<String, (() -> Unit)?>> {
-            add(poem.poetName to poetClick)
-            poem.breadcrumbs.drop(1).forEach { crumb ->
-                add(crumb.title to if (onCategoryClick != null && crumb.id > 0) ({ onCategoryClick(crumb) }) else null)
-            }
-        }
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            trail.forEachIndexed { index, (label, onClick) ->
-                if (index > 0) HeaderTrailSeparator()
-                HeaderTrailItem(label, onClick)
-            }
-        }
     }
-}
-
-/** One item of the under-title path: plain text, same weight for all, tappable when it navigates. */
-@Composable
-private fun HeaderTrailItem(label: String, onClick: (() -> Unit)?) {
-    Text(
-        label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .then(if (onClick != null) Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-    )
-}
-
-/** Muted path separator; the single guillemet mirrors in RTL so it points along the reading direction. */
-@Composable
-private fun HeaderTrailSeparator() {
-    Text(
-        "\u203A",
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.outline,
-    )
 }
 
 /** Adds one lazy item per [PoemBlock]; keys are `"b<index>"`. */

@@ -23,6 +23,7 @@ data class PoemChrome(
     val onShare: () -> Unit,
     val onPlay: () -> Unit,
     val onOpenPoet: ((String) -> Unit)?,
+    val onOpenCategory: ((Int) -> Unit)? = null,
     val onPlayLongPress: () -> Unit = {},
     /** Set while picking مصرع to share; the phone pill turns into the selection bar then. */
     val selection: PoemSelectionChrome? = null,
@@ -68,13 +69,14 @@ fun PoemFloatingControls(
     onShare: () -> Unit,
     onPlay: () -> Unit,
     onOpenPoet: ((String) -> Unit)?,
+    onOpenCategory: ((Int) -> Unit)? = null,
     onPlayLongPress: () -> Unit = {},
     selection: PoemSelectionChrome? = null,
 ) {
     val host = LocalPoemChromeHost.current
-    DisposableEffect(poem, isSaved, isPlaying, onToggleSave, onShare, onPlay, onOpenPoet, onPlayLongPress, selection) {
+    DisposableEffect(poem, isSaved, isPlaying, onToggleSave, onShare, onPlay, onOpenPoet, onOpenCategory, onPlayLongPress, selection) {
         val published = poem?.let {
-            PoemChrome(it, isSaved, isPlaying, onToggleSave, onShare, onPlay, onOpenPoet, onPlayLongPress, selection)
+            PoemChrome(it, isSaved, isPlaying, onToggleSave, onShare, onPlay, onOpenPoet, onOpenCategory, onPlayLongPress, selection)
         }
         host.current = published
         onDispose {

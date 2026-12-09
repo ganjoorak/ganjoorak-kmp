@@ -41,6 +41,9 @@ import net.ganjoorak.app.util.toPersianDigits
 /** Whether the player is expanded out of the phone pill. Hoisted so a poem's play button can open it on long-press, and the author strip can open it on tap. Desktop reads the same flag for its queue. */
 class RecitationListHost {
     var open by mutableStateOf(false)
+
+    /** The poet panel (avatar, name, book path, descriptions), grown out of the same pill. */
+    var poetOpen by mutableStateOf(false)
 }
 
 val LocalRecitationListHost = staticCompositionLocalOf { RecitationListHost() }

@@ -31,6 +31,7 @@ import net.ganjoorak.app.platform.isDesktop
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.PillBarHeight
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
+import net.ganjoorak.app.ui.poem.LocalPoemChromeHost
 import net.ganjoorak.app.ui.player.NowPlayingStripHeight
 import net.ganjoorak.app.ui.theme.MotionTokens
 
@@ -78,7 +79,8 @@ fun PhoneAppChrome(
     val listHost = LocalRecitationListHost.current
     val navBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var collapsedHeightPx by remember { mutableStateOf(0f) }
-    val expanded = listHost.open
+    val poemChrome = LocalPoemChromeHost.current.current
+    val expanded = listHost.open || (listHost.poetOpen && poemChrome?.poem?.poetKey != null)
 
     DisposableEffect(hideState) {
         onDispose { hideState.setChromeHeightPx(0f) }
@@ -98,7 +100,7 @@ fun PhoneAppChrome(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = { listHost.open = false },
+                        onClick = { listHost.open = false; listHost.poetOpen = false },
                     ),
             )
         }

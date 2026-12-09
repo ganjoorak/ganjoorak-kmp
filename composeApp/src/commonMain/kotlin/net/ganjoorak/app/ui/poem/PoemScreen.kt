@@ -117,8 +117,6 @@ fun PoemScreen(
                 poem = s.value,
                 player = graph.player,
                 onOpenPoem = onOpenPoem,
-                onOpenPoet = onOpenPoet,
-                onOpenCategory = onOpenCategory,
                 selection = selection,
                 onSelectVerse = { verse ->
                     val index = s.value.quoteLineIndex(verse)
@@ -238,6 +236,7 @@ fun PoemScreen(
                 }
             },
             onOpenPoet = onOpenPoet,
+            onOpenCategory = onOpenCategory,
             selection = selectionChrome,
         )
         if (usesSideNavigation && selectionChrome != null) {
@@ -256,8 +255,6 @@ private fun PoemReader(
     poem: Poem,
     player: PlayerController,
     onOpenPoem: (PoemRef) -> Unit,
-    onOpenPoet: (String) -> Unit,
-    onOpenCategory: (Int) -> Unit,
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
 ) {
@@ -332,8 +329,6 @@ private fun PoemReader(
         ) {
             PoemHeader(
                 poem,
-                onPoetClick = onOpenPoet,
-                onCategoryClick = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
                 modifier = Modifier.widthIn(max = 900.dp),
             )
         }

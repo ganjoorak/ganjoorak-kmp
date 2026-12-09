@@ -154,16 +154,21 @@ fun AppPill(
     val showStrip = nowPlayingStripVisible(host)
     val listHost = LocalRecitationListHost.current
     val showPlayer = listHost.open && state.isActive && selection == null
+    val poemOnScreen = published?.takeIf { it.poem.poetKey != null }
+    val showPoet = listHost.poetOpen && poemOnScreen != null && selection == null && !showPlayer
     val pill = LocalPillColors.current
     val navigationEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
 
     LaunchedEffect(state.isActive) {
         if (!state.isActive) listHost.open = false
     }
+    LaunchedEffect(poemOnScreen == null, selection != null) {
+        if (poemOnScreen == null || selection != null) listHost.poetOpen = false
+    }
     NavigationBackHandler(
         state = navigationEventState,
-        isBackEnabled = showPlayer,
-        onBackCompleted = { listHost.open = false },
+        isBackEnabled = showPlayer || showPoet,
+        onBackCompleted = { listHost.open = false; listHost.poetOpen = false },
     )
 
     val poemHasAudio = published != null && chrome != null && chrome.poem.recitations.isNotEmpty()
@@ -211,7 +216,7 @@ fun AppPill(
                     ),
             ) {
                 Column(
-                    Modifier.then(if (showPlayer) Modifier.widthIn(max = 560.dp).fillMaxWidth() else Modifier),
+                    Modifier.then(if (showPlayer || showPoet) Modifier.widthIn(max = 560.dp).fillMaxWidth() else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     AnimatedVisibility(
@@ -220,6 +225,15 @@ fun AppPill(
                         exit = fadeOut(tween(durationMillis = 90)),
                     ) {
                         PillPlayer(onOpenPoem, playShared(this))
+                    }
+                    AnimatedVisibility(
+                        visible = showPoet,
+                        enter = fadeIn(tween(durationMillis = 180, delayMillis = 40)),
+                        exit = fadeOut(tween(durationMillis = 90)),
+                    ) {
+                        poemOnScreen?.let { c ->
+                            PoetPillPanel(c.poem, c.onOpenPoet, c.onOpenCategory) { listHost.poetOpen = false }
+                        }
                     }
                     AnimatedContent(
                         targetState = selection != null,
@@ -237,7 +251,7 @@ fun AppPill(
                             PillActions(
                                 showStrip = showStrip,
                                 showPlayer = showPlayer,
-                                expandedWidth = showPlayer,
+                                expandedWidth = showPlayer || showPoet,
                                 label = authorLabel(state.isActive, state.recitation?.artist, state.poemTitle, chrome),
                                 isPlaying = state.isPlaying,
                                 progress = if (state.isActive && state.durationMs > 0) {
@@ -313,6 +327,7 @@ private fun SharedTransitionScope.PillActions(
     published: PoemChrome?,
     chrome: PoemChrome?,
 ) {
+    val listHost = LocalRecitationListHost.current
     val pill = LocalPillColors.current
     val strip: @Composable () -> Unit = {
         Box {
@@ -362,9 +377,12 @@ private fun SharedTransitionScope.PillActions(
                         )
                         val key = chrome.poem.poetKey
                         val openPoet = chrome.onOpenPoet
-                        if (key != null && openPoet != null) {
+                        if (key != null) {
                             PillItemButton(
-                                onClick = { openPoet(key) },
+                                onClick = {
+                                    if (showPlayer) listHost.open = false
+                                    listHost.poetOpen = !listHost.poetOpen
+                                },
                                 description = chrome.poem.poetName,
                                 minWidth = PillBarSlotWidth,
                                 modifier = Modifier.padding(start = 8.dp),
