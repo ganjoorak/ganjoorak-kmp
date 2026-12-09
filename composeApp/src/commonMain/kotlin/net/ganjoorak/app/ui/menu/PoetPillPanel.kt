@@ -11,7 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.data.CategoryRef
 import net.ganjoorak.app.data.Poem
@@ -20,6 +23,7 @@ import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.theme.LocalPillColors
 
 /** Poet and book/section path, shown inside the bottom pill like the player. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PoetPillPanel(
     poem: Poem,
@@ -42,24 +46,40 @@ fun PoetPillPanel(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            Modifier
-                .clip(MaterialTheme.shapes.medium)
-                .then(if (openPoet != null) Modifier.clickable(onClick = openPoet) else Modifier)
-                .padding(vertical = 4.dp),
+            Modifier.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PoetAvatar(poem.poetName, poem.poetImageUrl, 48.dp, container = pill.innerInactive, content = pill.content)
-            Text(
+            PoetAvatar(
                 poem.poetName,
-                style = MaterialTheme.typography.titleLarge,
-                color = pill.content,
+                poem.poetImageUrl,
+                48.dp,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .then(if (openPoet != null) Modifier.clickable(onClick = openPoet) else Modifier),
+                container = pill.innerInactive,
+                content = pill.content,
             )
-        }
-        if (trail.isNotEmpty()) {
-            Column {
+            FlowRow(
+                Modifier.weight(1f),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    poem.poetName,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = pill.content,
+                    modifier = Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .then(if (openPoet != null) Modifier.clickable(onClick = openPoet) else Modifier)
+                        .padding(vertical = 4.dp),
+                )
                 trail.forEach { crumb ->
                     val open = categoryClick(crumb)
+                    Text(
+                        " \u200E\u00BB\u200E ",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = pill.contentVariant,
+                    )
                     Text(
                         crumb.title,
                         style = MaterialTheme.typography.titleMedium,
@@ -67,7 +87,7 @@ fun PoetPillPanel(
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.small)
                             .then(if (open != null) Modifier.clickable(onClick = open) else Modifier)
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 4.dp),
                     )
                 }
             }
