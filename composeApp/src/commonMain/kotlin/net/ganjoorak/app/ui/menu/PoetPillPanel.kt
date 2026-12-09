@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
@@ -41,18 +42,24 @@ fun PoetPillPanel(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            // Report 6dp less height so the action row below sits closer; the row's own top padding keeps the gap even.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val overlap = 6.dp.roundToPx()
+                layout(placeable.width, (placeable.height - overlap).coerceAtLeast(0)) {
+                    placeable.placeRelative(0, 0)
+                }
+            },
+            ) {
         Row(
-            Modifier.padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PoetAvatar(
                 poem.poetName,
                 poem.poetImageUrl,
-                48.dp,
+                40.dp,
                 modifier = Modifier
                     .clip(CircleShape)
                     .then(if (openPoet != null) Modifier.clickable(onClick = openPoet) else Modifier),
@@ -65,7 +72,7 @@ fun PoetPillPanel(
             ) {
                 Text(
                     poem.poetName,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = pill.content,
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.small)
@@ -75,14 +82,15 @@ fun PoetPillPanel(
                 trail.forEach { crumb ->
                     val open = categoryClick(crumb)
                     Text(
-                        " \u200E\u00BB\u200E ",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = pill.contentVariant,
+                        "\u2039",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = pill.contentVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                     Text(
                         crumb.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (open != null) pill.content else pill.contentVariant,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = pill.content,
                         modifier = Modifier
                             .clip(MaterialTheme.shapes.small)
                             .then(if (open != null) Modifier.clickable(onClick = open) else Modifier)
