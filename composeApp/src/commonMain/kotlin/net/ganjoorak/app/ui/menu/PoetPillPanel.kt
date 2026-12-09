@@ -13,8 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.data.CategoryRef
 import net.ganjoorak.app.data.Poem
@@ -23,7 +23,6 @@ import net.ganjoorak.app.ui.components.PoetAvatar
 import net.ganjoorak.app.ui.theme.LocalPillColors
 
 /** Poet and book/section path, shown inside the bottom pill like the player. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PoetPillPanel(
     poem: Poem,
@@ -60,9 +59,9 @@ fun PoetPillPanel(
                 container = pill.innerInactive,
                 content = pill.content,
             )
-            FlowRow(
-                Modifier.weight(1f),
-                itemVerticalAlignment = Alignment.CenterVertically,
+            Row(
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     poem.poetName,
