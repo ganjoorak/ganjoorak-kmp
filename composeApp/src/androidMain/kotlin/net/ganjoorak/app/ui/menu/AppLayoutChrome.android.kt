@@ -1,6 +1,7 @@
 package net.ganjoorak.app.ui.menu
 
 import androidx.compose.runtime.Composable
+import net.ganjoorak.app.data.PoemRef
 
 @Composable
 actual fun AppLayoutChrome(
@@ -9,8 +10,8 @@ actual fun AppLayoutChrome(
     hasUnseenStories: Boolean,
     onSelect: (MenuTarget) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenPoem: (PoemRef) -> Unit,
     navContent: @Composable () -> Unit,
-    miniPlayer: @Composable () -> Unit,
 ) {
-    PhoneAppChrome(navContent = navContent, miniPlayer = miniPlayer)
+    PhoneAppChrome(onOpenPoem = onOpenPoem, navContent = navContent)
 }

@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- In-app auto-update: the system installer needs this to install the downloaded APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".GanjoorakApplication"
@@ -35,6 +37,12 @@
                 android:resource="@xml/daily_poem_widget_info" />
         </receiver>
 
+        <!-- In-app auto-update: receives the PackageInstaller session result
+             (explicit intent only, so no intent-filter and not exported). -->
+        <receiver
+            android:name="net.ganjoorak.app.ui.update.InstallStatusReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -44,6 +52,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- ganjoorak://login?code=… from the website's /app-login page: sign in with that one-time code. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ganjoorak" android:host="login" />
             </intent-filter>
         </activity>
     </application>

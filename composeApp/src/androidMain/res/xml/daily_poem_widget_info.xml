@@ -4,7 +4,7 @@
     android:minHeight="110dp"
     android:updatePeriodMillis="0"
     android:previewLayout="@layout/widget_daily_poem"
-    android:initialLayout="@layout/widget_daily_poem"
+    android:initialLayout="@layout/glance_default_loading_layout"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:description="@string/daily_poem_widget_description" />

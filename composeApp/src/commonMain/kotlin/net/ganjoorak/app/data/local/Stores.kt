@@ -17,9 +17,9 @@ import net.ganjoorak.app.platform.currentTimeMillis
 import net.ganjoorak.app.data.account.MAX_FAVORITES
 import net.ganjoorak.app.data.account.MAX_HISTORY
 
-enum class ThemeMode { System, Light, Dark, Paper }
+enum class ThemeMode { System, Light, Dark, Paper, Dynamic }
 
-enum class PoemFont { Vazirmatn, Samim, Tanha, Shabnam, Gandom, Parastoo, Sahel, Nahid, IranNastaliq }
+enum class PoemFont { Vazirmatn, Samim, Tanha, Shabnam, Gandom, Parastoo, Sahel, Nahid }
 
 enum class CoupletLayout { Auto, Stacked, SideBySide }
 
@@ -36,11 +36,14 @@ data class FollowedPoet(val key: String, val name: String, val slug: String = ""
 @Serializable
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.Dark,
-    val poemFont: PoemFont = PoemFont.Vazirmatn,
+    // A saved font that no longer exists (IranNastaliq) decodes to this default (coerceInputValues).
+    val poemFont: PoemFont = PoemFont.Parastoo,
     val fontScale: Float = 1f,
     val coupletLayout: CoupletLayout = CoupletLayout.Auto,
     val showVerseNumbers: Boolean = false,
     val autoScrollWithAudio: Boolean = true,
+    /** Tint the poet page with a colour taken from the poet's portrait; off by default. */
+    val poetSeedColor: Boolean = false,
     /** Empty means random poems from all of Ganjoor, like the website. */
     val followedPoets: List<FollowedPoet> = emptyList(),
     val feedMode: FeedMode = FeedMode.All,
@@ -55,6 +58,10 @@ data class AppSettings(
     /** Local time of the daily notification, Asia/Tehran. */
     val dailyNotificationHour: Int = 9,
     val dailyNotificationMinute: Int = 0,
+    /** Wall-clock millis of the last update check; automatic checks run at most once a day. */
+    val lastUpdateCheckMillis: Long = 0,
+    /** A version the user dismissed with «بعداً» (or cancelled installing); not offered again. */
+    val skippedUpdateVersionCode: Long = 0,
 )
 
 /**

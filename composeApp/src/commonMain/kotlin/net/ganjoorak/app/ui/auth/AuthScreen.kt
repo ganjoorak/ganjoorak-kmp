@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.auth
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,10 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -47,14 +47,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.AppGraph
+import net.ganjoorak.app.data.account.APP_LOGIN_URL
+import net.ganjoorak.app.PendingAppLogin
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.foundation.layout.size
 import net.ganjoorak.app.platform.copyText
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 
 /**
  * Login, sign-up and forgot-password, matching the website's AccountPages:
  * same fields, copy, validation, recovery-code panel, and `/api/account` calls.
- * There is no social or email sign-in on the site either.
+ * Login can also go through the website ([APP_LOGIN_URL]): it hands back a
+ * one-time code by `ganjoorak://login?code=…`, or shows it to type in here.
  */
 @Composable
 fun AuthScreen(
@@ -67,6 +76,10 @@ fun AuthScreen(
         AuthViewModel(graph.accounts, startSignup, onSignedIn)
     }
     val state by vm.ui.collectAsState()
+    val pendingCode by PendingAppLogin.code.collectAsState()
+    LaunchedEffect(pendingCode) {
+        if (pendingCode != null) PendingAppLogin.consume()?.let(vm::submitAppCode)
+    }
 
     Column(
         Modifier
@@ -88,7 +101,7 @@ fun AuthScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp + LocalPersistentNavPadding.current.calculateBottomPadding()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("گنجورک", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -99,7 +112,7 @@ fun AuthScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
             )
-            BorderedCard(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+            AppCard(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(state.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     state.description?.let {
@@ -146,6 +159,7 @@ private fun AuthForm(state: AuthUiState, vm: AuthViewModel) {
     Button(onClick = vm::submit, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
         Text(if (isSignup) "ساخت حساب" else "ورود")
     }
+    if (!isSignup) SiteLogin(state, vm)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (isSignup) "حساب دارید؟" else "حساب ندارید؟",
@@ -154,6 +168,62 @@ private fun AuthForm(state: AuthUiState, vm: AuthViewModel) {
         )
         TextButton(onClick = { vm.show(if (isSignup) AuthMode.Login else AuthMode.Signup) }) {
             Text(if (isSignup) "ورود" else "ساخت حساب")
+        }
+    }
+}
+
+/** «ورود با حساب سایت»: opens /app-login in the browser, with a field for the code it shows. */
+@Composable
+private fun SiteLogin(state: AuthUiState, vm: AuthViewModel) {
+    val uriHandler = LocalUriHandler.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(
+            "یا",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        HorizontalDivider(Modifier.weight(1f))
+    }
+    OutlinedButton(
+        onClick = {
+            vm.showAppCode()
+            uriHandler.openUri(APP_LOGIN_URL)
+        },
+        enabled = !state.isSubmitting,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text("ورود با حساب سایت", modifier = Modifier.padding(start = 8.dp))
+    }
+    if (!state.showAppCode) {
+        TextButton(onClick = vm::showAppCode, modifier = Modifier.fillMaxWidth()) { Text("کد ورود دارم") }
+        return
+    }
+    Text(
+        "در سایت «باز کردن برنامه و ورود» را بزنید. اگر برنامه خودش باز نشد، کدی را که سایت نشان می‌دهد این‌جا بنویسید؛ کد تا دو دقیقه اعتبار دارد.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = state.appCode,
+            onValueChange = vm::setAppCode,
+            singleLine = true,
+            placeholder = { Text("کد ورود") },
+            textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Go,
+                autoCorrectEnabled = false,
+            ),
+            keyboardActions = KeyboardActions(onGo = { vm.submitAppCode() }),
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.weight(1f),
+        )
+        Button(onClick = { vm.submitAppCode() }, enabled = !state.isSubmitting && state.appCode.isNotBlank()) {
+            Text("ورود")
         }
     }
 }

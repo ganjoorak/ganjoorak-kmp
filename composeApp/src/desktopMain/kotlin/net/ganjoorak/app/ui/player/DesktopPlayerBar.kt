@@ -1,5 +1,6 @@
 package net.ganjoorak.app.ui.player
 
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Pause
@@ -36,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,12 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import net.ganjoorak.app.AppGraph
+import net.ganjoorak.app.ui.components.playButtonShape
 import net.ganjoorak.app.player.PlayerController
 import net.ganjoorak.app.player.PlayerState
 
 /**
  * Wide desktop now-playing bar (Spotify-style), rendered at the bottom of the
- * desktop window instead of the phone [MiniPlayer] pill. Desktop only.
+ * desktop window instead of the phone pill's mini-player. Desktop only.
  *
  * RTL layout: track info on the leading (right) side, transport + seek in the
  * center, recitation list on the trailing (left) side. Reads the exact same
@@ -74,7 +73,7 @@ fun DesktopPlayerBar(player: PlayerController, modifier: Modifier = Modifier) {
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
             tonalElevation = 2.dp,
         ) {
             Column(Modifier.fillMaxWidth()) {
@@ -167,7 +166,6 @@ private fun DesktopPlayerBarRow(
                         FilledTonalIconButton(
                             onClick = { settingsStore.update { it.copy(autoScrollWithAudio = false) } },
                             modifier = Modifier.size(40.dp),
-                            shape = RoundedCornerShape(10.dp),
                         ) { eye() }
                     } else {
                         IconButton(
@@ -244,7 +242,7 @@ private fun TrackInfo(state: PlayerState, modifier: Modifier = Modifier) {
     }
 }
 
-/** Play/pause, styled like the poem screen's PlayCapsule. Long-press opens the recitation list. */
+/** Play/pause, styled like the poem screen's play toggle. Long-press opens the recitation list. */
 @Composable
 private fun DesktopPlayButton(
     isPlaying: Boolean,
@@ -257,8 +255,8 @@ private fun DesktopPlayButton(
     val content by animateColorAsState(if (isPlaying) colors.onPrimary else colors.onPrimaryContainer)
     Box(
         Modifier
-            .size(48.dp)
-            .clip(CircleShape)
+            .size(width = 56.dp, height = 48.dp)
+            .clip(playButtonShape(isPlaying))
             .background(container)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, role = Role.Button),
         contentAlignment = Alignment.Center,

@@ -1,5 +1,7 @@
 package net.ganjoorak.app.platform
 
+import net.ganjoorak.app.ui.update.AppVersion
+
 /** Minimal audio playback surface implemented per platform. */
 interface AudioPlayer {
     /** False where in-app playback isn't available; [load] then hands the URL to the system. */
@@ -10,11 +12,17 @@ interface AudioPlayer {
     val positionMs: Long
     val durationMs: Long
 
+    /** False where the engine cannot change rate (desktop Clip); speed UI hides then. */
+    val supportsPlaybackSpeed: Boolean get() = false
+
     fun load(url: String)
     fun play()
     fun pause()
     fun seekTo(positionMs: Long)
     fun stop()
+
+    /** No-op where [supportsPlaybackSpeed] is false. */
+    fun setPlaybackSpeed(speed: Float) {}
 }
 
 expect fun createAudioPlayer(): AudioPlayer
@@ -35,6 +43,9 @@ expect fun encodePng(image: androidx.compose.ui.graphics.ImageBitmap): ByteArray
  */
 expect fun shareImage(png: ByteArray, fileName: String): String?
 
+/** Installed app identity; versionCode 0 means "unknown" (desktop has no Android versionCode). */
+expect fun appVersion(): AppVersion
+
 /** Wall-clock milliseconds since the Unix epoch. */
 expect fun currentTimeMillis(): Long
 
@@ -47,3 +58,6 @@ expect fun offlineByteStore(): net.ganjoorak.app.data.offline.ByteStore
  * `ganjoorak.nav=bar` or `GANJOORAK_NAV=bar`, forces the phone layout.
  */
 expect val usesSideNavigation: Boolean
+
+/** True on desktop targets (JVM), false on Android. Twine's bottom bar uses a 16dp scaffold bottom padding on desktop instead of the phone's 12dp + gesture inset. */
+expect val isDesktop: Boolean

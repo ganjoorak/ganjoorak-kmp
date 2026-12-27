@@ -4,7 +4,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.engine.okhttp.OkHttp
+import net.ganjoorak.app.APP_VERSION
 import net.ganjoorak.app.data.offline.ByteStore
+import net.ganjoorak.app.ui.update.AppVersion
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.awt.FileDialog
@@ -42,8 +44,13 @@ actual fun shareImage(png: ByteArray, fileName: String): String? {
 
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()
 
+/** Desktop has no Android versionCode (0 = "unknown, compare by name"); the updater offers a GitHub link instead. */
+actual fun appVersion(): AppVersion = AppVersion(0, APP_VERSION)
+
 actual val usesSideNavigation: Boolean
     get() = System.getProperty("ganjoorak.nav") != "bar" && System.getenv("GANJOORAK_NAV") != "bar"
+
+actual val isDesktop: Boolean = true
 
 /** Durable user-data dir: %APPDATA%/ganjoorak/offline on Windows, ~/.local/share/ganjoorak/offline elsewhere. */
 actual fun offlineByteStore(): ByteStore {

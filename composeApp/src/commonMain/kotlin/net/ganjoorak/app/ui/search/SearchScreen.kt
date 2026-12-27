@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.search
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
@@ -7,10 +9,10 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import net.ganjoorak.app.data.Poet
 import net.ganjoorak.app.data.PoetSource
+import net.ganjoorak.app.ui.menu.LocalPersistentNavPadding
 import net.ganjoorak.app.ui.components.AppPageBar
 import net.ganjoorak.app.ui.components.AppPageHeader
 import net.ganjoorak.app.ui.components.PoetAvatar
@@ -18,7 +20,9 @@ import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.util.normalizeForSearch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
+import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.SegmentedSwitch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,24 +41,19 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,23 +103,15 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
             AppPageBar("جست‌وجو", scrolled = false, onBack = onBack)
             AppPageHeader("جست‌وجو", "شاعر، مصرع یا یک واژه؛ در گنجور، اکولالیا و شاعران محلی.")
             Column(Modifier.widthIn(max = 840.dp).padding(horizontal = 16.dp)) {
-                OutlinedTextField(
+                SearchField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
-                    singleLine = true,
-                    placeholder = { Text(if (state.mode == SearchMode.Text) "نام شاعر، مصرع یا واژه…" else "موضوع یا حال‌وهوای شعر…") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = { vm.onQueryChange("") }) { Icon(Icons.Filled.Clear, contentDescription = "پاک کردن") }
-                        }
-                    },
+                    placeholder = if (state.mode == SearchMode.Text) "نام شاعر، مصرع یا واژه…" else "موضوع یا حال‌وهوای شعر…",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
                         vm.saveRecent()
                         focus.clearFocus()
                     }),
-                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(
@@ -157,14 +148,14 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
                                 Modifier.width(72.dp).clip(MaterialTheme.shapes.medium).clickable { onOpenPoet(poet.key) }.padding(4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                PoetAvatar(poet.name, poet.imageUrl, 52.dp)
+                                PoetAvatar(poet.name, poet.imageUrl, 52.dp, sharedKey = poet.key)
                                 Text(poet.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
             }
-            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.loading && state.hits.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
 
             Box(Modifier.fillMaxSize()) {
                 when {
@@ -177,6 +168,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenPoem: (PoemRef) -> Unit, onOpenPoet: 
                         },
                         onClear = graph.library::clearRecentSearches,
                     )
+                    state.searched && state.hits.isEmpty() && state.loading ->
+                        LoadingBox(Modifier.fillMaxSize(), LoadingSkeleton.List)
                     state.searched && state.hits.isEmpty() && !state.loading ->
                         MessageBox(Icons.Filled.SearchOff, "نتیجه‌ای پیدا نشد", body = "واژهٔ دیگری را امتحان کنید")
                     else -> Results(
@@ -229,7 +222,7 @@ private fun Results(state: SearchState, onLoadMore: () -> Unit, onOpen: (SearchH
             .collect { last -> if (last >= state.hits.size - 4) onLoadMore() }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 840.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.widthIn(max = 840.dp), contentPadding = PaddingValues(bottom = 24.dp + LocalPersistentNavPadding.current.calculateBottomPadding())) {
             state.total?.takeIf { it > 0 && state.mode == SearchMode.Text }?.let { total ->
                 item(key = "total") {
                     Text(
@@ -246,7 +239,7 @@ private fun Results(state: SearchState, onLoadMore: () -> Unit, onOpen: (SearchH
             }
             if (state.loadingMore) {
                 item(key = "more") {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    LoadingBox(Modifier.fillMaxWidth().height(72.dp), LoadingSkeleton.Row)
                 }
             }
         }

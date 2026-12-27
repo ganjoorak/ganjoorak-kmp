@@ -20,6 +20,7 @@ data class PlayerState(
     val poemRef: PoemRef? = null,
     val poemTitle: String = "",
     val poetName: String = "",
+    val poetImageUrl: String? = null,
     val recitation: Recitation? = null,
     val recitations: List<Recitation> = emptyList(),
     val isPlaying: Boolean = false,
@@ -27,12 +28,34 @@ data class PlayerState(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val activeVerseOrder: Int? = null,
+    /** Twine's playback speed (1f default); kept across tracks, applied on every play. */
+    val playbackSpeed: Float = 1f,
+    /** Twine's sleep timer; [sleepTimerRemainingMs] is -1 while EndOfTrack waits for the track to end. */
+    val sleepTimer: SleepTimerOption = SleepTimerOption.None,
+    val sleepTimerRemainingMs: Long? = null,
 ) {
     val isActive: Boolean get() = recitation != null
     val recitationIndex: Int get() = recitations.indexOfFirst { it.id == recitation?.id }
     val hasPreviousRecitation: Boolean get() = recitationIndex > 0
     val hasNextRecitation: Boolean get() = recitationIndex >= 0 && recitationIndex < recitations.lastIndex
 }
+
+/** Twine's sleep-timer options (AudioPlayer.kt): off, stop at the end of the track, or after N minutes. */
+sealed interface SleepTimerOption {
+    data object None : SleepTimerOption
+    data object EndOfTrack : SleepTimerOption
+    data class Minutes(val minutes: Int) : SleepTimerOption
+}
+
+/** Twine's speed cycle (ReaderPage.kt): 0.5 → 1 → 1.5 → 2 → 0.5. */
+fun nextPlaybackSpeed(currentSpeed: Float): Float =
+    when (currentSpeed) {
+        0.5f -> 1f
+        1f -> 1.5f
+        1.5f -> 2f
+        2f -> 0.5f
+        else -> 1f
+    }
 
 /** Finds the verse being recited at [positionMs], given timings sorted by start. */
 fun activeVerseAt(timings: List<VerseTiming>, positionMs: Long): Int? {
@@ -57,9 +80,13 @@ class PlayerController(
 
     val isSupported: Boolean get() = player.isSupported
 
+    /** False on desktop (the Clip engine has no rate control); the speed button hides then. */
+    val supportsPlaybackSpeed: Boolean get() = player.supportsPlaybackSpeed
+
     private var timings: List<VerseTiming> = emptyList()
     private var ticker: Job? = null
     private var timingJob: Job? = null
+    private var sleepTimerJob: Job? = null
     private var currentPoem: Poem? = null
 
     fun play(poem: Poem, recitation: Recitation = poem.recitations.first()) {
@@ -80,16 +107,26 @@ class PlayerController(
             }
         }
         currentPoem = poem
+        // Speed and sleep timer survive track changes (Twine keeps them on
+        // the player, not the track); capture before the state is replaced.
+        val speed = _state.value.playbackSpeed
+        val timer = _state.value.sleepTimer
+        val timerRemaining = _state.value.sleepTimerRemainingMs
         player.load(recitation.mp3Url)
+        player.setPlaybackSpeed(speed)
         player.play()
         _state.value = PlayerState(
             poemRef = poem.ref,
             poemTitle = poem.title,
             poetName = poem.poetName,
+            poetImageUrl = poem.poetImageUrl,
             recitation = recitation,
             recitations = poem.recitations,
             isPlaying = true,
             isBuffering = true,
+            playbackSpeed = speed,
+            sleepTimer = timer,
+            sleepTimerRemainingMs = timerRemaining,
         )
         startTicker()
     }
@@ -116,6 +153,52 @@ class PlayerController(
         _state.update { it.copy(positionMs = positionMs, activeVerseOrder = activeVerseAt(timings, positionMs)) }
     }
 
+    /** Twine's ±30s skip: jumps [deltaMs] from the current position, clamped to the track. */
+    fun seekBy(deltaMs: Long) {
+        val state = _state.value
+        if (!state.isActive || state.durationMs <= 0) return
+        seekTo((state.positionMs + deltaMs).coerceIn(0, state.durationMs))
+    }
+
+    /** Twine's speed: no-op on engines that cannot change rate (desktop). */
+    fun setPlaybackSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+        _state.update { it.copy(playbackSpeed = speed) }
+    }
+
+    /**
+     * Twine's sleep timer (AndroidAudioPlayer.setSleepTimer): the countdown
+     * runs on wall-clock time, ticking once a second; on expiry it pauses
+     * and resets to [SleepTimerOption.None]. EndOfTrack is a -1ms marker —
+     * the ticker stops the player when the recitation ends instead.
+     */
+    fun setSleepTimer(option: SleepTimerOption) {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        when (option) {
+            SleepTimerOption.None -> {
+                _state.update { it.copy(sleepTimer = SleepTimerOption.None, sleepTimerRemainingMs = null) }
+            }
+            SleepTimerOption.EndOfTrack -> {
+                _state.update { it.copy(sleepTimer = SleepTimerOption.EndOfTrack, sleepTimerRemainingMs = -1L) }
+            }
+            is SleepTimerOption.Minutes -> {
+                val millis = option.minutes * 60_000L
+                _state.update { it.copy(sleepTimer = option, sleepTimerRemainingMs = millis) }
+                sleepTimerJob = scope.launch {
+                    var remaining = millis
+                    while (remaining > 0) {
+                        delay(1000)
+                        remaining -= 1000
+                        _state.update { it.copy(sleepTimerRemainingMs = remaining.coerceAtLeast(0)) }
+                    }
+                    pause()
+                    _state.update { it.copy(sleepTimer = SleepTimerOption.None, sleepTimerRemainingMs = null) }
+                }
+            }
+        }
+    }
+
     /** Jumps to the moment a verse is recited; does nothing when timings are unknown. */
     fun seekToVerse(verseOrder: Int) {
         val timing = timings.firstOrNull { it.verseOrder == verseOrder } ?: return
@@ -126,6 +209,8 @@ class PlayerController(
     fun stop() {
         ticker?.cancel()
         timingJob?.cancel()
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
         player.stop()
         timings = emptyList()
         currentPoem = null
@@ -167,7 +252,14 @@ class PlayerController(
                     )
                 }
                 if (ended) {
-                    _state.update { it.copy(isPlaying = false, positionMs = it.durationMs) }
+                    // EndOfTrack sleep timer: Twine clears the -1 marker at
+                    // track end; we stop the player outright, which also
+                    // clears the timer and hides the chip.
+                    if (_state.value.sleepTimer is SleepTimerOption.EndOfTrack) {
+                        stop()
+                    } else {
+                        _state.update { it.copy(isPlaying = false, positionMs = it.durationMs) }
+                    }
                     break
                 }
                 delay(200)

@@ -5,9 +5,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 
 /**
- * Extra padding the shell used to reserve under content for a persistent
- * destination bar. Phone navigation is the v0.1.2 chip again, and the desktop
- * rail width is reserved by the chrome itself, so this stays zero. Kept so list
- * screens can still read a single inset without branching on the platform.
+ * Padding the shell reserves under content for the floating bottom pill
+ * (pill height + bottom margin + navigation-bars inset, see
+ * floatingNavBottomReserve) on phone, zero where the side rail is used
+ * instead. Provided by the shell in App.kt; list screens and the poem screens
+ * read it from here so no screen has to branch on the platform. It already
+ * includes the navigation-bars inset.
  */
 val LocalPersistentNavPadding = compositionLocalOf { PaddingValues(0.dp) }

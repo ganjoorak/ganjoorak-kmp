@@ -94,6 +94,11 @@ class PoemRepository(
         poems = poems,
     )
 
+    /** Meanings of the couplets of a Ganjoor poem, keyed lookup via [meaningForCouplet]; empty for other sources or on failure. */
+    suspend fun coupletMeanings(ref: PoemRef): List<net.ganjoorak.app.data.remote.VerseDto> =
+        if (ref.source != PoetSource.Ganjoor) emptyList()
+        else runCatching { api.poemVerses(ref.id) }.getOrDefault(emptyList())
+
     suspend fun category(id: Int): Category = categories[id] ?: request("دریافت مجموعه ممکن نشد") {
         api.category(id).toCategory()
     }.also { categories[id] = it }

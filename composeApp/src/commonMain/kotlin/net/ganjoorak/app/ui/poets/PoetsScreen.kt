@@ -1,5 +1,7 @@
 package net.ganjoorak.app.ui.poets
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,8 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,15 +27,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +45,14 @@ import net.ganjoorak.app.data.PoetGroup
 import net.ganjoorak.app.ui.components.AppPage
 import net.ganjoorak.app.ui.components.AppRow
 import net.ganjoorak.app.ui.components.AppTabs
-import net.ganjoorak.app.ui.components.BorderedCard
+import net.ganjoorak.app.ui.components.AppCard
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.MessageBox
 import net.ganjoorak.app.ui.components.PoetAvatar
-import net.ganjoorak.app.ui.components.SegmentedSwitch
+import net.ganjoorak.app.ui.components.SearchField
 import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.ui.components.rememberLoader
 import net.ganjoorak.app.ui.components.tabSwipe
@@ -125,7 +123,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
 
     AppPage(
         title = "شاعران",
-        subtitle = "${all.size.toPersianDigits()} شاعر از گنجور و اکولالیا. به علاقه‌مندی‌ها اضافه کنید تا فید «علاقه‌مندی‌ها» از آن‌ها پر شود.",
+        subtitle = "${all.size.toPersianDigits()} شاعر از گنجور و اکولالیا. به علاقه‌مندی‌ها اضافه کنید تا «علاقه‌مندی‌ها» در خانه از آن‌ها پر شود.",
         onBack = onBack,
         actions = {
             IconButton(onClick = { view = if (view == PoetsView.Grid) PoetsView.List else PoetsView.Grid }) {
@@ -140,18 +138,10 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
                 if (onOpenDownloads != null) {
                     OfflineLibraryEntry(onOpen = onOpenDownloads)
                 }
-                OutlinedTextField(
+                SearchField(
                     value = query,
                     onValueChange = { query = it },
-                    singleLine = true,
-                    placeholder = { Text("جست‌وجوی نام شاعر") },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = "پاک کردن") }
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
+                    placeholder = "جست‌وجوی نام شاعر",
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (needle.isEmpty()) {
@@ -196,7 +186,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
         val anyLoading = classicState is Loadable.Loading || modernState is Loadable.Loading
         val error = (classicState as? Loadable.Error) ?: (modernState as? Loadable.Error)
         when {
-            visible.isEmpty() && anyLoading -> item { LoadingBox(Modifier.height(240.dp)) }
+            visible.isEmpty() && anyLoading -> item { LoadingBox(Modifier.height(240.dp), LoadingSkeleton.List) }
             visible.isEmpty() && error != null -> item {
                 ErrorBox(error.message, onRetry = { classicLoader.reload(); modernLoader.reload() }, modifier = Modifier.height(320.dp))
             }
@@ -211,7 +201,7 @@ fun PoetsScreen(onBack: (() -> Unit)? = null, onOpenPoet: (String) -> Unit, onOp
                 AppRow(
                     title = entry.poet.name,
                     meta = listOfNotNull(hijriLifespan(entry.poet.birthYear, entry.poet.deathYear), entry.group).joinToString(" · "),
-                    leading = { PoetAvatar(entry.poet.name, entry.poet.imageUrl, 48.dp) },
+                    leading = { PoetAvatar(entry.poet.name, entry.poet.imageUrl, 48.dp, sharedKey = entry.poet.key) },
                     trailing = { FollowToggle(entry.poet, entry.poet.key in followedKeys) },
                     onClick = { onOpenPoet(entry.poet.key) },
                     modifier = Modifier.fillMaxWidth(),
@@ -239,13 +229,13 @@ private fun List<PoetGroup>.entries(): List<PoetEntry> {
 
 @Composable
 private fun PoetTile(entry: PoetEntry, followed: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    BorderedCard(modifier, onClick = onClick) {
+    AppCard(modifier, onClick = onClick) {
         Column(
             Modifier.fillMaxWidth().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            PoetAvatar(entry.poet.name, entry.poet.imageUrl, 72.dp)
+            PoetAvatar(entry.poet.name, entry.poet.imageUrl, 72.dp, sharedKey = entry.poet.key)
             Text(
                 entry.poet.name,
                 style = MaterialTheme.typography.titleSmall,
