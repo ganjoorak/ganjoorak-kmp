@@ -66,7 +66,7 @@ fun AmbientBlurredBackdrop(
     }
     var loaded by remember(imageUrl) { mutableStateOf(false) }
     val imageAlpha by animateFloatAsState(
-        targetValue = if (loaded) AmbientImageMaxAlpha else 0f,
+        targetValue = if (loaded) (if (isDark) 0.62f else 0.55f) else 0f,
         animationSpec = tween(durationMillis = 450),
         label = "ambientBackdropImageAlpha",
     )
@@ -125,8 +125,8 @@ fun AmbientBlurredBackdrop(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to colors.background.copy(alpha = 0.18f),
-                        0.55f to colors.background.copy(alpha = 0.55f),
+                        0f to colors.background.copy(alpha = 0.32f),
+                        0.55f to colors.background.copy(alpha = 0.68f),
                         1f to colors.background,
                     ),
                 ),
@@ -136,4 +136,3 @@ fun AmbientBlurredBackdrop(
 
 private val AmbientBlurRadius = 48.dp
 private const val AmbientBlurImageHeightPx = 100
-private const val AmbientImageMaxAlpha = 0.85f
