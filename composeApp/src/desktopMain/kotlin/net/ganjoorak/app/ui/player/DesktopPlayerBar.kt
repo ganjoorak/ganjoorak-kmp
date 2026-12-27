@@ -74,7 +74,7 @@ fun DesktopPlayerBar(player: PlayerController, modifier: Modifier = Modifier) {
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f),
             tonalElevation = 2.dp,
         ) {
             Column(Modifier.fillMaxWidth()) {

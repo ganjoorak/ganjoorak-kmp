@@ -41,6 +41,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import net.ganjoorak.app.data.PoetSource
 import net.ganjoorak.app.data.Verse
 import net.ganjoorak.app.platform.copyText
 import net.ganjoorak.app.player.PlayerController
+import net.ganjoorak.app.ui.components.AmbientBlurredBackdrop
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
@@ -258,6 +260,20 @@ private fun PoemReader(
 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val sideBySide = style.sideBySide(minOf(maxWidth, 900.dp))
+        // Twine-style ambient header: the poet's portrait, blurred and faded
+        // into the background behind the title area. It fades out as the
+        // verses scroll up so the text never sits on the image.
+        val backdropAlpha = remember(listState) {
+            derivedStateOf {
+                val scrolled = listState.firstVisibleItemIndex * 400 + listState.firstVisibleItemScrollOffset
+                (1f - scrolled / 600f).coerceIn(0f, 1f)
+            }
+        }
+        AmbientBlurredBackdrop(
+            imageUrl = poem.poetImageUrl,
+            modifier = Modifier.align(Alignment.TopCenter),
+            alpha = backdropAlpha.value,
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().widthIn(max = 900.dp).windowInsetsPadding(WindowInsets.statusBars),
