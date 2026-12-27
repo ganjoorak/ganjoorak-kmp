@@ -12,7 +12,11 @@ plugins {
 kotlin {
     android {
         namespace = "net.ganjoorak.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         androidResources { enable = true }
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -26,6 +30,7 @@ kotlin {
         freeCompilerArgs.add("-Xexpect-actual-classes")
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "androidx.compose.foundation.layout.ExperimentalLayoutApi",
             "kotlinx.coroutines.FlowPreview",
             "kotlinx.coroutines.ExperimentalCoroutinesApi",
@@ -52,6 +57,9 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.coil.compose)
+            implementation(libs.material.kolor)
+            implementation(libs.compose.material3.adaptive.layout)
+            implementation(libs.compose.material3.adaptive.navigation)
             implementation(libs.coil.network.ktor)
             implementation(libs.multiplatform.settings)
         }
@@ -67,6 +75,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.work.runtime.ktx)
+            implementation(libs.androidx.glance.appwidget)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

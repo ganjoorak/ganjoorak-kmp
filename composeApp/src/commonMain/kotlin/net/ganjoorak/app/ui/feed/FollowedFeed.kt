@@ -34,6 +34,8 @@ import net.ganjoorak.app.data.account.StoryPerson
 import net.ganjoorak.app.data.account.formatStoryTime
 import net.ganjoorak.app.data.account.poemRef
 import net.ganjoorak.app.ui.account.FollowUserButton
+import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.LocalAppActions
 import net.ganjoorak.app.ui.components.SectionLabel
 import net.ganjoorak.app.ui.poem.poemChromeBottomSpace
@@ -96,10 +98,7 @@ fun FollowedFeed(
 
     when {
         session.isLoading && session.user == null -> {
-            Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(48.dp))
-                Text("در حال بارگذاری…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            LoadingBox(modifier.fillMaxSize(), LoadingSkeleton.List)
         }
         !session.isSignedIn -> FeedEmpty(
             title = "وارد شوید",
@@ -129,11 +128,7 @@ fun FollowedFeed(
                 }
                 when {
                     followingCount == null && posts.isEmpty() -> item(key = "loading") {
-                        Text(
-                            "در حال بارگذاری…",
-                            modifier = Modifier.padding(24.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        LoadingBox(Modifier.fillMaxWidth().height(240.dp), LoadingSkeleton.List)
                     }
                     posts.isEmpty() -> item(key = "empty-posts") {
                         Text(

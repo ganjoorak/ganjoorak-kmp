@@ -94,6 +94,10 @@ class GanjoorApi(
         parameter("relatedpoems", false)
     }.json()
 
+    /** Verses of a Ganjoor poem with their couplet meanings; the website's verse dialog reads the same endpoint. */
+    suspend fun poemVerses(id: Int): List<VerseDto> =
+        client.get("$baseUrl/api/ganjoor/poem/$id/verses").json()
+
     suspend fun randomPoem(poetId: Int? = null): PoemDto {
         suspend fun fetch() = client.get("$baseUrl/api/ganjoor/poem/random") {
             if (poetId != null && poetId > 0) parameter("poetId", poetId)

@@ -1,6 +1,11 @@
 package net.ganjoorak.app.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import net.ganjoorak.app.ui.components.playButtonBackground
+import net.ganjoorak.app.ui.theme.MotionTokens
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -73,17 +78,8 @@ private val PlayButtonScaleAnimationSpec =
 private const val PLAY_BUTTON_IDLE_SCALE = 56f / 64f
 
 /**
- * Twine's full player (MediaControls + ReaderPanelPlayer), adapted to our
- * recitations: the scrubber on top, then the transport row — speed, −30s,
- * the big 64dp play/pause, +30s, sleep timer. It lives in the expanded
- * section of the unified poem bar and of the shell mini-player, above the
- * recitation queue; the chip below it stays the compact control. The
- * verse-follow eye sits at the end of the scrubber row (it lived in the
- * old player row); the clock opens the poem when the caller provides it.
- * Everything here is on the dark pill, so every colour is a pill colour.
- * The big button is a plain 64dp circle — Twine morphs circle ↔
- * cookie-9-sided, but those shapes need material3-expressive, which our
- * pinned 1.4.0 does not have; the spring scale is Twine's.
+ * The recitation player: scrubber, speed, skip and sleep timer, with the
+ * big play button last in the transport row.
  */
 @Composable
 fun ExpandedPlayer(
@@ -91,6 +87,8 @@ fun ExpandedPlayer(
     state: PlayerState,
     onOpenPoem: ((PoemRef) -> Unit)?,
     modifier: Modifier = Modifier,
+    playButtonModifier: Modifier = Modifier,
+    onPlayClick: (() -> Unit)? = null,
 ) {
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
@@ -200,7 +198,12 @@ fun ExpandedPlayer(
                     }
                 }
 
-                BigPlayPauseButton(player = player, state = state)
+                BigPlayPauseButton(
+                    player = player,
+                    state = state,
+                    modifier = playButtonModifier,
+                    onPlayClick = onPlayClick,
+                )
 
                 Row(
                     modifier = Modifier.weight(1f),
@@ -239,21 +242,29 @@ fun ExpandedPlayer(
     }
 }
 
+
 private fun formatSpeed(speed: Float): String {
     val whole = speed.toInt()
     return if (speed == whole.toFloat()) "$whole×" else "$speed×"
 }
 
 /**
- * Twine's big play/pause (MediaTransportControls): a 64dp circle on the
- * active inner pill, shrinking to 56/64 on the bouncy spring while paused,
- * a spinner while buffering. No morph — see [ExpandedPlayer].
+ * Twine's big play/pause (MediaTransportControls): 64dp on the pill's accent,
+ * shrinking to 56/64 on the bouncy spring while paused, a spinner while
+ * buffering. A circle while paused, a slowly turning cookie while playing
+ * ([net.ganjoorak.app.ui.components.playButtonBackground]).
  */
 @Composable
-private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
+private fun BigPlayPauseButton(
+    player: PlayerController,
+    state: PlayerState,
+    modifier: Modifier = Modifier,
+    onPlayClick: (() -> Unit)? = null,
+) {
     val pill = LocalPillColors.current
     val haptic = LocalHapticFeedback.current
     val isPlaying = state.isPlaying || state.isBuffering
+    val interactionSource = remember { MutableInteractionSource() }
     val buttonScale by
         animateFloatAsState(
             targetValue = if (isPlaying) 1f else PLAY_BUTTON_IDLE_SCALE,
@@ -263,17 +274,19 @@ private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
 
     Box(
         modifier =
-            Modifier.size(64.dp)
+            modifier.size(64.dp)
                 .graphicsLayer {
                     scaleX = buttonScale
                     scaleY = buttonScale
                 }
+                .playButtonBackground(isPlaying, pill.accent)
                 .clip(CircleShape)
-                .background(pill.innerActive)
                 .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(color = pill.onAccent),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        player.toggle()
+                        (onPlayClick ?: player::toggle).invoke()
                     },
                 )
                 .semantics {
@@ -285,16 +298,25 @@ private fun BigPlayPauseButton(player: PlayerController, state: PlayerState) {
         if (state.isBuffering) {
             CircularProgressIndicator(
                 modifier = Modifier.size(32.dp),
-                color = pill.innerActiveContent,
+                color = pill.onAccent,
                 strokeWidth = 2.dp,
             )
         } else {
-            Icon(
-                modifier = Modifier.size(32.dp),
-                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = null,
-                tint = pill.innerActiveContent,
-            )
+            AnimatedContent(
+                targetState = state.isPlaying,
+                transitionSpec = {
+                    (scaleIn(MotionTokens.fast(), initialScale = 0.6f) + fadeIn(tween(120))) togetherWith
+                        (scaleOut(MotionTokens.fast(), targetScale = 0.6f) + fadeOut(tween(90)))
+                },
+                label = "bigPlayIcon",
+            ) { playing ->
+                Icon(
+                    modifier = Modifier.size(32.dp),
+                    imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = pill.onAccent,
+                )
+            }
         }
     }
 }

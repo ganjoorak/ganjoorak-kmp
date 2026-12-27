@@ -3,7 +3,9 @@ package net.ganjoorak.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -15,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -25,7 +28,6 @@ import net.ganjoorak.app.data.local.PoemFont
 import net.ganjoorak.app.data.local.ThemeMode
 import net.ganjoorak.app.resources.Res
 import net.ganjoorak.app.resources.gandom
-import net.ganjoorak.app.resources.irannastaliq
 import net.ganjoorak.app.resources.nahid
 import net.ganjoorak.app.resources.parastoo
 import net.ganjoorak.app.resources.sahel
@@ -163,9 +165,9 @@ private val PaperColors = lightColorScheme(
 // Expressive shape scale (material3 1.9.0): only the five classic slots are
 // settable — the public Shapes constructor takes extraSmall/small/medium/
 // large/extraLarge; largeIncreased/extraLargeIncreased/extraExtraLarge exist
-// only as internal defaults (20/32/48dp). extraLarge is 28dp (the
-// expressive value) instead of the old 20dp. Only corners change; sizes and
-// padding stay put.
+// only as internal defaults (20/32/48dp). The scale is stepped evenly up to
+// the expressive 28dp extraLarge, so cards (large) and sheets (extraLarge)
+// read as one family. Only corners change; sizes and padding stay put.
 
 /**
  * The floating-pill palette (Twine's ReaderActionPill, Hadi 2026-11-29): the
@@ -188,6 +190,9 @@ data class PillColors(
     val innerInactive: Color,
     val innerActive: Color,
     val innerActiveContent: Color,
+    /** The pill's one high-emphasis fill (the play button, the progress ring): the dark scheme's primary, so it is the lightest tone on the pill. */
+    val accent: Color,
+    val onAccent: Color,
     val border: Color,
     /** The saved-heart red — the dark scheme's error, light enough to read on the dark container (the light scheme's error is too dark on it). */
     val error: Color,
@@ -201,17 +206,30 @@ val LocalPillColors = staticCompositionLocalOf {
         innerInactive = DarkColors.surfaceContainerHighest,
         innerActive = DarkColors.primaryContainer,
         innerActiveContent = DarkColors.onPrimaryContainer,
+        accent = DarkColors.primary,
+        onAccent = DarkColors.onPrimary,
         border = DarkColors.outlineVariant,
         error = DarkColors.error,
     )
 }
 private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(14.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
+    largeIncreased = RoundedCornerShape(24.dp),
+    extraLargeIncreased = RoundedCornerShape(32.dp),
+    extraExtraLarge = RoundedCornerShape(48.dp),
 )
+
+/** The expressive motion scheme with its spatial springs taken from [MotionTokens]. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val AppMotion: MotionScheme = object : MotionScheme by MotionScheme.expressive() {
+    override fun <T> defaultSpatialSpec() = MotionTokens.spatial<T>()
+    override fun <T> fastSpatialSpec() = MotionTokens.fast<T>()
+    override fun <T> slowSpatialSpec() = MotionTokens.slow<T>()
+}
 
 /** How poem text is rendered; derived from [AppSettings]. */
 @Immutable
@@ -221,7 +239,6 @@ data class PoemStyle(
     val layout: CoupletLayout,
     val showVerseNumbers: Boolean,
     val autoScroll: Boolean,
-    /** IranNastaliq glyphs span about 2.4 em, so verses need looser lines than the other fonts. */
     val lineHeightMultiplier: Float = 1.9f,
 )
 
@@ -238,7 +255,6 @@ fun fontLabel(font: PoemFont): String = when (font) {
     PoemFont.Parastoo -> "پرستو"
     PoemFont.Sahel -> "ساحل"
     PoemFont.Nahid -> "ناهید"
-    PoemFont.IranNastaliq -> "ایران نستعلیق"
 }
 
 @Composable
@@ -253,7 +269,6 @@ fun fontFamilyFor(font: PoemFont): FontFamily = FontFamily(
             PoemFont.Parastoo -> Res.font.parastoo
             PoemFont.Sahel -> Res.font.sahel
             PoemFont.Nahid -> Res.font.nahid
-            PoemFont.IranNastaliq -> Res.font.irannastaliq
         },
     ),
 )
@@ -261,13 +276,13 @@ fun fontFamilyFor(font: PoemFont): FontFamily = FontFamily(
 private fun Typography.withFont(font: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = font),
     displayMedium = displayMedium.copy(fontFamily = font),
-    displaySmall = displaySmall.copy(fontFamily = font),
-    headlineLarge = headlineLarge.copy(fontFamily = font),
-    headlineMedium = headlineMedium.copy(fontFamily = font),
-    headlineSmall = headlineSmall.copy(fontFamily = font),
-    titleLarge = titleLarge.copy(fontFamily = font),
-    titleMedium = titleMedium.copy(fontFamily = font),
-    titleSmall = titleSmall.copy(fontFamily = font),
+    displaySmall = displaySmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineLarge = headlineLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineMedium = headlineMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    headlineSmall = headlineSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleLarge = titleLarge.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleMedium = titleMedium.copy(fontFamily = font, fontWeight = FontWeight.Bold),
+    titleSmall = titleSmall.copy(fontFamily = font, fontWeight = FontWeight.Bold),
     bodyLarge = bodyLarge.copy(fontFamily = font),
     bodyMedium = bodyMedium.copy(fontFamily = font),
     bodySmall = bodySmall.copy(fontFamily = font),
@@ -301,11 +316,16 @@ fun GanjoorakTheme(settings: AppSettings, content: @Composable () -> Unit) {
         layout = settings.coupletLayout,
         showVerseNumbers = settings.showVerseNumbers,
         autoScroll = settings.autoScrollWithAudio,
-        lineHeightMultiplier = if (settings.poemFont == PoemFont.IranNastaliq) 2.4f else 1.9f,
     )
 
     SystemBarsEffect(lightBackground = !dark)
-    MaterialTheme(colorScheme = colors, typography = Typography().withFont(uiFont), shapes = AppShapes) {
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    MaterialExpressiveTheme(
+        colorScheme = colors,
+        motionScheme = AppMotion,
+        shapes = AppShapes,
+        typography = Typography().withFont(uiFont),
+    ) {
         CompositionLocalProvider(
             LocalLayoutDirection provides LayoutDirection.Rtl,
             LocalPoemStyle provides poemStyle,

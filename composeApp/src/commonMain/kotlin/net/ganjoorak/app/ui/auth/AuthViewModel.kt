@@ -24,6 +24,9 @@ data class AuthUiState(
     val issuedCode: String = "",
     val error: String = "",
     val isSubmitting: Boolean = false,
+    /** The field for a code from the website's /app-login, shown once asked for. */
+    val showAppCode: Boolean = false,
+    val appCode: String = "",
 ) {
     val title: String
         get() = when {
@@ -52,6 +55,29 @@ class AuthViewModel(
     fun setUsername(value: String) = state.update { it.copy(username = value, error = "") }
     fun setPassword(value: String) = state.update { it.copy(password = value, error = "") }
     fun setRecoveryInput(value: String) = state.update { it.copy(recoveryInput = value, error = "") }
+    fun setAppCode(value: String) = state.update { it.copy(appCode = value, error = "") }
+    fun showAppCode() = state.update { it.copy(showAppCode = true, error = "") }
+
+    /** Signs in with a website code, typed in or from a `ganjoorak://login?code=` link. */
+    fun submitAppCode(code: String = state.value.appCode) {
+        if (state.value.isSubmitting) return
+        val trimmed = code.trim()
+        if (trimmed.isEmpty()) {
+            state.update { it.copy(showAppCode = true, error = "کد ورود را بنویسید.") }
+            return
+        }
+        state.update { it.copy(mode = AuthMode.Login, view = AuthView.Form, showAppCode = true, appCode = trimmed, isSubmitting = true, error = "") }
+        viewModelScope.launch {
+            try {
+                accounts.logInWithAppCode(trimmed)
+                onSignedIn()
+            } catch (e: AccountException) {
+                state.update { it.copy(isSubmitting = false, error = e.message ?: AuthValidation.GenericError) }
+            } catch (_: Exception) {
+                state.update { it.copy(isSubmitting = false, error = AuthValidation.GenericError) }
+            }
+        }
+    }
 
     fun show(mode: AuthMode) = state.update {
         it.copy(mode = mode, view = AuthView.Form, error = "", issuedCode = "")

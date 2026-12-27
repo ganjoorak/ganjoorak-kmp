@@ -42,6 +42,7 @@ class AppGraph {
         offline = offline,
     )
     val downloads = net.ganjoorak.app.data.offline.OfflineDownloader(repository, offline, scope)
+    val dataSizes = net.ganjoorak.app.data.offline.DataSizes(http)
     val settings = SettingsStore(storage)
     val library = LibraryStore(storage)
     val dailyPoem = net.ganjoorak.app.data.local.DailyPoemStore(storage)

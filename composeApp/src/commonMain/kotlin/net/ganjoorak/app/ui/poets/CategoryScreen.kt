@@ -22,6 +22,7 @@ import net.ganjoorak.app.ui.components.AppPage
 import net.ganjoorak.app.ui.components.ErrorBox
 import net.ganjoorak.app.ui.components.Loadable
 import net.ganjoorak.app.ui.components.LoadingBox
+import net.ganjoorak.app.ui.components.LoadingSkeleton
 import net.ganjoorak.app.ui.components.TopicChip
 import net.ganjoorak.app.ui.components.rememberLoader
 
@@ -66,7 +67,7 @@ fun CategoryScreen(
         },
     ) {
         when (val s = state) {
-            is Loadable.Loading -> item { LoadingBox(Modifier.height(240.dp)) }
+            is Loadable.Loading -> item { LoadingBox(Modifier.height(240.dp), LoadingSkeleton.List) }
             is Loadable.Error -> item { ErrorBox(s.message, onRetry = loader::reload, modifier = Modifier.height(320.dp)) }
             is Loadable.Ready -> {
                 s.value.description?.let {

@@ -1,6 +1,7 @@
 package net.ganjoorak.app.ui.menu
 
 import androidx.compose.runtime.Composable
+import net.ganjoorak.app.data.PoemRef
 
 @Composable
 actual fun AppLayoutChrome(
@@ -9,17 +10,8 @@ actual fun AppLayoutChrome(
     hasUnseenStories: Boolean,
     onSelect: (MenuTarget) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenPoem: (PoemRef) -> Unit,
     navContent: @Composable () -> Unit,
-    miniPlayer: @Composable () -> Unit,
 ) {
-    // The nav params drive the floating destination pill (restored
-    // 2026-11-28 after the TinyNav experiment was reverted).
-    PhoneAppChrome(
-        current = current,
-        favoritesCount = favoritesCount,
-        onSelect = onSelect,
-        onOpenSearch = onOpenSearch,
-        navContent = navContent,
-        miniPlayer = miniPlayer,
-    )
+    PhoneAppChrome(onOpenPoem = onOpenPoem, navContent = navContent)
 }

@@ -71,6 +71,8 @@ data class VerseDto(
     val coupletIndex: Int = 0,
     val versePosition: Int = 0,
     val text: String? = null,
+    /** Plain-Persian meaning of the couplet this verse belongs to (Ganjoor gives it on the couplet's first verse). */
+    val coupletSummary: String? = null,
 )
 
 @Serializable

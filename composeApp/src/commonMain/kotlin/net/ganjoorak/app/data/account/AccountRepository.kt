@@ -16,7 +16,9 @@ data class AccountSession(
 }
 
 /**
- * Session cookie plus the last-known user, persisted so a restart stays signed in.
+ * App session token plus the last-known user, persisted so a restart stays signed in.
+ * Sign-up and password reset return a browser-style session cookie instead, which
+ * the API captures and uses the same way.
  * `/me` is asked once at start (and after login) against the same backend as the website.
  */
 class AccountRepository(
@@ -42,8 +44,17 @@ class AccountRepository(
     }
 
     suspend fun logIn(username: String, password: String) {
-        val user = api.logIn(AuthValidation.normalizeUsername(username), password)
-        persistUser(user)
+        adopt(api.logIn(AuthValidation.normalizeUsername(username), password))
+    }
+
+    /** Signs in with a one-time code from the website's /app-login page. */
+    suspend fun logInWithAppCode(code: String) {
+        adopt(api.exchangeAppLink(code.trim()))
+    }
+
+    private fun adopt(session: AppSession) {
+        persistToken(session.token)
+        persistUser(session.user)
     }
 
     suspend fun signUp(username: String, password: String): String {

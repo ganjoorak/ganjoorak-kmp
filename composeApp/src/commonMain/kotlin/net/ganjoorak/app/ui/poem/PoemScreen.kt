@@ -2,6 +2,14 @@ package net.ganjoorak.app.ui.poem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import net.ganjoorak.app.ui.menu.rememberHeaderScroll
 import androidx.compose.foundation.layout.windowInsetsPadding
 import net.ganjoorak.app.ui.components.FloatingIconButton
 import androidx.compose.foundation.layout.Arrangement
@@ -73,6 +81,7 @@ import net.ganjoorak.app.ui.components.LoadingBox
 import net.ganjoorak.app.ui.components.rememberLoader
 import net.ganjoorak.app.ui.player.LocalRecitationListHost
 import net.ganjoorak.app.ui.share.ShareSheet
+import net.ganjoorak.app.platform.usesSideNavigation
 import net.ganjoorak.app.ui.theme.LocalPoemStyle
 
 @Composable
@@ -88,9 +97,10 @@ fun PoemScreen(
     val graph = AppGraph.instance
     val loader = rememberLoader("poem-${ref.key}") { graph.repository.poem(ref) }
     var sharing by remember { mutableStateOf(false) }
-    var shareLines by remember { mutableStateOf<IntRange?>(null) }
+    var shareLines by remember { mutableStateOf<Set<Int>?>(null) }
     var selection by remember(ref) { mutableStateOf<LineSelection?>(null) }
     var savingQuote by remember { mutableStateOf(false) }
+    var beytTarget by remember { mutableStateOf<Pair<Poem, BeytTarget>?>(null) }
     val state by loader.state.collectAsState()
     val saved by graph.library.savedPoems.collectAsState()
     val account by graph.accounts.session.collectAsState()
@@ -110,14 +120,12 @@ fun PoemScreen(
                 poem = s.value,
                 player = graph.player,
                 onOpenPoem = onOpenPoem,
-                onOpenPoet = onOpenPoet,
-                onOpenCategory = onOpenCategory,
                 selection = selection,
+                onOpenBeyt = { verse -> s.value.let { beytTarget = it to it.beytFor(verse) } },
                 onSelectVerse = { verse ->
                     val index = s.value.quoteLineIndex(verse)
                     if (index != null) {
-                        val current = selection
-                        selection = if (current == null) LineSelection(index, index) else current.extendTo(index)
+                        selection = (selection ?: LineSelection()).toggle(index)
                     }
                 },
             )
@@ -159,35 +167,21 @@ fun PoemScreen(
             }
         }
 
-        PoemFloatingControls(
-            poem = poem,
-            isSaved = poem != null && saved.any { it.ref == poem.ref },
-            isPlaying = poem != null && player.poemRef == poem.ref && player.isPlaying,
-            onToggleSave = { poem?.let(graph.library::toggleSaved) },
-            onShare = { shareLines = null; sharing = true },
-            onPlay = { poem?.let { p -> if (player.poemRef == p.ref) graph.player.toggle() else graph.player.play(p) } },
-            onPlayLongPress = {
-                poem?.let { p ->
-                    if (player.poemRef != p.ref) graph.player.play(p)
-                    recitationListHost.open = true
-                }
-            },
-            onOpenPoet = onOpenPoet,
-            onOpenPoem = onOpenPoem,
-        )
         val currentSelection = selection
-        if (currentSelection != null && poem != null) {
-            PoemSelectionBar(
-                lineCount = currentSelection.count,
+        val selectionChrome = if (currentSelection != null && poem != null) {
+            PoemSelectionChrome(
+                count = currentSelection.count,
                 signedIn = account.isSignedIn,
                 saving = savingQuote,
-                onSave = {
-                    if (savingQuote) return@PoemSelectionBar
-                    val last = minOf(currentSelection.to, currentSelection.from + MAX_QUOTE_LINES - 1)
+                onClose = { selection = null },
+                onSave = save@{
+                    val range = currentSelection.range
+                    if (savingQuote || range == null) return@save
+                    val last = minOf(range.last, range.first + MAX_QUOTE_LINES - 1)
                     savingQuote = true
                     scope.launch {
                         try {
-                            graph.accounts.api.createQuote(poem.libraryKey(), currentSelection.from, last)
+                            graph.accounts.api.createQuote(poem.libraryKey(), range.first, last)
                             selection = null
                             val message = if (account.user?.isPublic == false) {
                                 "در صفحهٔ شما گذاشته شد. نمایه‌تان خصوصی است؛ فقط خودتان آن را می‌بینید."
@@ -210,25 +204,74 @@ fun PoemScreen(
                         }
                     }
                 },
-                onLogin = onOpenLogin,
+                onLogin = {
+                    scope.launch {
+                        val result = snackbar.showSnackbar("برای گذاشتن تکه در صفحهٔ خود وارد شوید", actionLabel = "ورود")
+                        if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onOpenLogin()
+                    }
+                },
                 onCopy = {
-                    val lines = poem.quoteLines().slice(currentSelection.range)
+                    val lines = poem.quoteLines().slice(currentSelection.lines.sorted())
                     val text = if (poem.poetName.isNotBlank()) lines.joinToString("\n") + "\n— ${poem.poetName}" else lines.joinToString("\n")
                     copyText(text)
                     selection = null
                     scope.launch { snackbar.showSnackbar("کپی شد") }
                 },
                 onShare = {
-                    shareLines = currentSelection.range
+                    shareLines = currentSelection.lines
                     selection = null
                     sharing = true
                 },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = poemChromeBottomSpace()),
+            )
+        } else {
+            null
+        }
+        PoemFloatingControls(
+            poem = poem,
+            isSaved = poem != null && saved.any { it.ref == poem.ref },
+            isPlaying = poem != null && player.poemRef == poem.ref && player.isPlaying,
+            onToggleSave = { poem?.let(graph.library::toggleSaved) },
+            onShare = { selection = LineSelection() },
+            onPlay = { poem?.let { p -> if (player.poemRef == p.ref) graph.player.toggle() else graph.player.play(p) } },
+            onPlayLongPress = {
+                poem?.let { p ->
+                    if (player.poemRef != p.ref) graph.player.play(p)
+                    recitationListHost.open = true
+                }
+            },
+            onOpenPoet = onOpenPoet,
+            onOpenCategory = onOpenCategory,
+            selection = selectionChrome,
+        )
+        if (usesSideNavigation && selectionChrome != null) {
+            PoemSelectionBar(
+                selectionChrome,
+                Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
             )
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = poemChromeBottomSpace()))
     }
-    if (sharing && poem != null) ShareSheet(poem, onDismiss = { sharing = false; shareLines = null }, initialLines = shareLines)
+    if (sharing && poem != null) ShareSheet(poem, onDismiss = { sharing = false; shareLines = null }, lines = shareLines)
+
+    beytTarget?.let { (beytPoem, beyt) ->
+        VerseDetailsSheet(
+            poem = beytPoem,
+            beyt = beyt,
+            onDismiss = { beytTarget = null },
+            onQuote = {
+                beytTarget = null
+                saveBeytQuote(scope, snackbar, beytPoem, beyt, account.isSignedIn, onOpenLogin, onOpenProfile)
+            },
+            onCopy = {
+                beytTarget = null
+                copyBeyt(scope, snackbar, beytPoem, beyt)
+            },
+            onShareImage = {
+                beytTarget = null
+                shareLines = beyt.quoteLineIndices; sharing = true
+            },
+        )
+    }
 }
 
 @Composable
@@ -236,10 +279,9 @@ private fun PoemReader(
     poem: Poem,
     player: PlayerController,
     onOpenPoem: (PoemRef) -> Unit,
-    onOpenPoet: (String) -> Unit,
-    onOpenCategory: (Int) -> Unit,
     selection: LineSelection?,
     onSelectVerse: (Verse) -> Unit,
+    onOpenBeyt: (Verse) -> Unit,
 ) {
     val style = LocalPoemStyle.current
     val playerState by player.state.collectAsState()
@@ -247,18 +289,24 @@ private fun PoemReader(
     val activeVerse = playerState.activeVerseOrder.takeIf { isCurrent }
     val numbers = remember(poem) { coupletNumbers(poem.blocks) }
     val listState = rememberLazyListState()
-    val blocksStart = 1
+    val blocksStart = 0
     val onVerseClick: (Verse) -> Unit = { verse ->
         if (selection != null) {
             onSelectVerse(verse)
-        } else if (isCurrent) {
+        } else if (isCurrent && playerState.isPlaying) {
             player.seekToVerse(verse.order)
+        } else {
+            onOpenBeyt(verse)
         }
     }
 
     if (style.autoScroll) FollowActiveVerse(poem, activeVerse, listState, blocksStart)
 
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    // The title and the poet / book chips under it hide on scroll down and return on scroll up.
+    val headerScroll = rememberHeaderScroll()
+    var headerPx by remember { mutableIntStateOf(0) }
+    val pageColor = MaterialTheme.colorScheme.background
+    BoxWithConstraints(Modifier.fillMaxSize().nestedScroll(headerScroll.connection), contentAlignment = Alignment.TopCenter) {
         val sideBySide = style.sideBySide(minOf(maxWidth, 900.dp))
         // Twine-style ambient header: the poet's portrait, blurred and faded
         // into the background behind the title area. It fades out as the
@@ -276,23 +324,16 @@ private fun PoemReader(
         )
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().widthIn(max = 900.dp).windowInsetsPadding(WindowInsets.statusBars),
-            contentPadding = PaddingValues(top = 48.dp, bottom = poemChromeBottomSpace()),
+            modifier = Modifier.fillMaxSize().widthIn(max = 900.dp),
+            contentPadding = PaddingValues(top = with(LocalDensity.current) { headerScroll.contentTop(headerPx).toDp() }, bottom = poemChromeBottomSpace()),
         ) {
-            item(key = "header") {
-                PoemHeader(
-                    poem,
-                    onPoetClick = onOpenPoet,
-                    onCategoryClick = { crumb: CategoryRef -> onOpenCategory(crumb.id) }.takeIf { poem.source == PoetSource.Ganjoor },
-                )
-            }
             poemBlocks(
                 poem,
                 numbers,
                 sideBySide,
                 activeVerse,
                 onVerseClick = onVerseClick,
-                selectedLines = selection?.range,
+                selectedLines = selection?.lines,
                 onVerseLongClick = onSelectVerse,
             )
             if (poem.previousId != null || poem.nextId != null) item(key = "nav") {
@@ -312,6 +353,25 @@ private fun PoemReader(
                     }
                 }
             }
+        }
+        Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).align(Alignment.TopCenter).background(pageColor))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = headerScroll.offset }
+                .background(pageColor)
+                .onSizeChanged {
+                    headerPx = it.height
+                    headerScroll.setHeight(it.height.toFloat())
+                }
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 48.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            PoemHeader(
+                poem,
+                modifier = Modifier.widthIn(max = 900.dp),
+            )
         }
     }
 }

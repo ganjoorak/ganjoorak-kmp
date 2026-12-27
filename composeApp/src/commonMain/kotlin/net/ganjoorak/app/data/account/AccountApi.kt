@@ -21,11 +21,16 @@ import net.ganjoorak.app.data.remote.GanjoorJson
 
 /**
  * The same Go accounts service the website talks to through the website's /api/account/ routes
- * (rewritten on ganjoorak.ir). Session is a `ganjoorak_session` cookie, 30 days,
- * HttpOnly+Secure+SameSite=Lax on the wire; the app stores the token and sends it back.
+ * (rewritten on ganjoorak.ir). The app holds an app session (`app = 1` on the server), got
+ * either from a password login with `"app": true` or by exchanging a one-time code from the
+ * website's /app-login page, and sends it as `Authorization: Bearer`. App sessions survive a
+ * new login on the website; changing the password or resetting it closes them.
  */
 const val ACCOUNT_API_BASE_URL = "https://ganjoorak.ir"
 const val SESSION_COOKIE = "ganjoorak_session"
+
+/** The website page that signs the browser in (if needed) and hands the app a one-time code. */
+const val APP_LOGIN_URL = "$ACCOUNT_API_BASE_URL/app-login"
 
 fun createAccountHttpClient(engine: HttpClientEngineFactory<*>): HttpClient = HttpClient(engine) {
     expectSuccess = false
@@ -35,8 +40,12 @@ fun createAccountHttpClient(engine: HttpClientEngineFactory<*>): HttpClient = Ht
     }
 }
 
+/** [app] has no default so it is always encoded. */
 @Serializable
-private data class LoginBody(val username: String, val password: String)
+private data class LoginBody(val username: String, val password: String, val app: Boolean)
+
+@Serializable
+private data class AppLinkExchangeBody(val code: String)
 
 @Serializable
 private data class SignupBody(val username: String, val password: String, val displayName: String = "")
@@ -71,7 +80,7 @@ data class FollowedUser(
 private data class UserQuotesResponse(val quotes: List<Quote> = emptyList(), val next: Long? = null)
 
 @Serializable
-private data class LoginResponse(val user: AccountUser)
+private data class AppSessionResponse(val user: AccountUser, val token: String = "")
 
 @Serializable
 private data class SignupResponse(val user: AccountUser, val recoveryCode: String = "")
@@ -91,8 +100,17 @@ class AccountApi(
     private val onSessionCookie: (String?) -> Unit,
     private val baseUrl: String = ACCOUNT_API_BASE_URL,
 ) {
-    suspend fun logIn(username: String, password: String): AccountUser =
-        post("login", LoginBody(username, password)).parse<LoginResponse>().user
+    suspend fun logIn(username: String, password: String): AppSession =
+        post("login", LoginBody(username, password, app = true)).parse<AppSessionResponse>().toSession()
+
+    /** Trades a code from the website's /app-login (or a `ganjoorak://login?code=` link) for an app session; 401 when invalid or expired. */
+    suspend fun exchangeAppLink(code: String): AppSession =
+        post("app-link/exchange", AppLinkExchangeBody(code)).parse<AppSessionResponse>().toSession()
+
+    private fun AppSessionResponse.toSession(): AppSession {
+        if (token.isBlank()) throw AccountException(AuthValidation.NetworkError, 0)
+        return AppSession(user, token)
+    }
 
     /** Empty [displayName] falls back to the username on the server, as on the website. */
     suspend fun signUp(username: String, password: String, displayName: String = ""): SignupResult {
@@ -178,7 +196,10 @@ class AccountApi(
                 this.method = method
                 header(HttpHeaders.Accept, "application/json")
                 header(HttpHeaders.UserAgent, "Ganjoorak/$APP_VERSION")
-                token()?.takeIf { it.isNotBlank() }?.let { header(HttpHeaders.Cookie, "$SESSION_COOKIE=$it") }
+                token()?.takeIf { it.isNotBlank() }?.let {
+                    header(HttpHeaders.Authorization, "Bearer $it")
+                    header(HttpHeaders.Cookie, "$SESSION_COOKIE=$it")
+                }
                 if (json != null) {
                     setBody(TextContent(json, ContentType.Application.Json))
                 }
@@ -225,3 +246,5 @@ class AccountApi(
 }
 
 data class SignupResult(val user: AccountUser, val recoveryCode: String)
+
+data class AppSession(val user: AccountUser, val token: String)

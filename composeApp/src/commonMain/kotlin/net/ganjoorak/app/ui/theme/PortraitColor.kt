@@ -1,6 +1,10 @@
 package net.ganjoorak.app.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.luminance
+import com.materialkolor.rememberDynamicColorScheme
 import androidx.compose.ui.graphics.Color
 import coil3.Image
 import kotlin.math.pow
@@ -33,6 +37,23 @@ fun portraitContainerColor(portrait: Color, scheme: ColorScheme): Color? {
         alpha = 1f,
     )
     return if (contrastRatio(scheme.onSecondaryContainer, blended) >= 4.5f) blended else null
+}
+
+/**
+ * A portrait colour as the seed of the poet page's scheme, or null for the green band
+ * (same NO-OLIVE rule as [portraitContainerColor]).
+ */
+fun portraitSeedColor(portrait: Color): Color? = portrait.takeUnless { hueDegrees(it) in 55f..170f }
+
+/** [content] under a colour scheme grown from [seed] and the current scheme's brightness; unchanged when [seed] is null. */
+@Composable
+fun SeededTheme(seed: Color?, content: @Composable () -> Unit) {
+    if (seed == null) {
+        content()
+        return
+    }
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    MaterialTheme(colorScheme = rememberDynamicColorScheme(seedColor = seed, isDark = dark), content = content)
 }
 
 private fun contrastRatio(foreground: Color, background: Color): Float {

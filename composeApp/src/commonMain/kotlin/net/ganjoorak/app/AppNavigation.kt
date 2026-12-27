@@ -2,6 +2,7 @@ package net.ganjoorak.app
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import io.ktor.http.decodeURLQueryComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -24,6 +25,37 @@ object PendingDeepLink {
     }
 
     fun consume(): PoemRef? = _poemRef.getAndUpdate { null }
+}
+
+/**
+ * A one-time login code from `ganjoorak://login?code=…`, which the website's
+ * /app-login page opens; the login screen exchanges it for an app session.
+ */
+object PendingAppLogin {
+    private val _code = MutableStateFlow<String?>(null)
+    val code: StateFlow<String?> = _code.asStateFlow()
+
+    /** Takes the code from a `ganjoorak://login?code=…` link; returns false for any other link. */
+    fun openLink(link: String): Boolean {
+        val code = appLoginCode(link) ?: return false
+        _code.value = code
+        return true
+    }
+
+    fun consume(): String? = _code.getAndUpdate { null }
+}
+
+internal fun appLoginCode(link: String): String? {
+    val rest = link.trim().removePrefix("ganjoorak://").takeIf { it != link.trim() } ?: return null
+    if (!rest.startsWith("login")) return null
+    val query = rest.substringAfter('?', "")
+    return query.split('&')
+        .map { it.substringBefore('=') to it.substringAfter('=', "") }
+        .firstOrNull { it.first == "code" }
+        ?.second
+        ?.decodeURLQueryComponent()
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
 }
 
 @Serializable sealed interface AppRoute : NavKey
